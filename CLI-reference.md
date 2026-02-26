@@ -1,5 +1,3 @@
-# CLI reference
-
 The `k6s` command is the primary interface for human operators. All governance operations -- session management, audit inspection, configuration -- happen through the CLI.
 
 ---
