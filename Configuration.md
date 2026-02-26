@@ -14,6 +14,7 @@ project:
 session:
   context_retention_days: 90     # How long to keep saved context entries.
   audit_retention_days: 365      # How long to keep audit events before auto-pruning.
+  end_on_claude_exit: true       # Complete the k6s session when Claude exits.
 
 boundaries:
   # Frontend agents can only touch frontend code.
@@ -122,6 +123,7 @@ Schema version for the configuration file. Currently always `"1"`.
 |-------|------|---------|-------------|
 | `context_retention_days` | number | `90` | Number of days to keep saved context entries before they are eligible for pruning. |
 | `audit_retention_days` | number | `365` | Number of days to keep audit events. Events older than this are pruned on `k6s team start` and `k6s audit prune`. |
+| `end_on_claude_exit` | boolean | `true` | When true, ending or killing a Claude Code session automatically completes the k6s session and removes the daemon state. When false, the k6s session stays active and must be stopped explicitly with `k6s team stop`. |
 
 ### `boundaries`
 
