@@ -1,5 +1,3 @@
-# Why governance matters
-
 ## The efficiency shock
 
 We are living through the most abrupt change in software development productivity since the invention of high-level programming languages. AI coding agents -- Claude Code, Cursor, Copilot Workspace, and others -- can generate, refactor, and ship code at a pace that would have been inconceivable two years ago.
