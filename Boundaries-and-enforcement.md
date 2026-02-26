@@ -1,5 +1,3 @@
-# Boundaries and enforcement
-
 Agent boundaries are file-level access control rules that restrict which parts of the codebase each agent is allowed to modify. They are the mechanism that ensures specialization is enforced, not merely suggested.
 
 ---
