@@ -1,0 +1,226 @@
+Khoregos is governance infrastructure. If the governance layer itself is compromised, everything it protects is compromised. Security is not a feature of Khoregos -- it is a prerequisite.
+
+---
+
+## Threat model
+
+Khoregos operates in an environment where:
+
+- **Agents are untrusted.** An agent may be influenced by prompt injection in files it reads, in messages from other agents, or in external data it fetches. Governance must not depend on agent cooperation.
+- **The filesystem is shared.** Multiple agents and the human operator all have access to the project directory. Governance state (`.khoregos/`) must be protected against accidental or malicious modification.
+- **Hook payloads come from Claude Code.** The data in hook payloads is controlled by Claude Code, not by Khoregos. It must be validated and bounded before processing.
+
+---
+
+## HMAC chain integrity
+
+The audit trail is protected by an HMAC-SHA256 hash chain. See [Audit trail](Audit-trail.md) for the full description.
+
+### Key management
+
+- The signing key is generated at `k6s init`: 256 random bits, hex-encoded.
+- Stored at `.khoregos/signing.key` with file permissions `0o600` (owner read/write only).
+- This file should be added to `.gitignore`. It must not be committed to version control.
+- If the key is lost, existing HMAC signatures cannot be verified. A new key can be generated, but the chain for previous events will show verification failures.
+
+### Chain properties
+
+- **Tamper detection.** Modifying any event invalidates its HMAC and all subsequent HMACs in the chain.
+- **Deletion detection.** Missing sequence numbers indicate deleted events.
+- **Insertion detection.** An inserted event will break the chain at its position.
+- **Replay protection.** Each event's HMAC depends on all previous events, preventing reordering.
+
+### Verification
+
+```bash
+k6s audit verify --session <id>
+```
+
+Reports gaps, missing HMACs, mismatches, and the total number of valid events.
+
+---
+
+## File permissions
+
+All files written to `.khoregos/` use restrictive permissions:
+
+| Path | Permissions | Description |
+|------|------------|-------------|
+| `.khoregos/` (directory) | `0o700` | Owner only: read, write, execute. |
+| `.khoregos/k6s.db` | `0o600` | Owner only: read, write. |
+| `.khoregos/signing.key` | `0o600` | Owner only: read, write. |
+| `.khoregos/daemon.state` | `0o600` | Owner only: read, write. |
+| `.claude/settings.json` | `0o600` | Owner only: read, write. |
+| `.claude/CLAUDE.md` | `0o600` | Owner only: read, write. |
+
+The `writeSecureFile()` helper in `src/daemon/manager.ts` ensures permissions are set correctly even if the file already exists with wider permissions. It calls both `writeFileSync` with the `mode` option and `chmodSync` as a belt-and-suspenders measure.
+
+---
+
+## Input validation
+
+### Hook payload validation
+
+Hook handlers read JSON from stdin. The input is bounded to **1 MB** to prevent memory exhaustion from malformed or malicious payloads:
+
+```typescript
+const MAX_STDIN_BYTES = 1_048_576;
+```
+
+If the payload exceeds this limit, the hook handler exits without processing.
+
+### MCP tool input validation
+
+All MCP tool inputs are validated against size limits before processing:
+
+| Field | Maximum |
+|-------|---------|
+| `action` | 500 characters. |
+| `key` | 500 characters. |
+| `path` | 1,000 characters. |
+| `agent_name` | 200 characters. |
+| `value` | 64 KB. |
+| `details` | 32 KB (serialized JSON). |
+| `files` | 100 entries. |
+| `duration_seconds` | 1 to 3,600. |
+
+Inputs exceeding these limits return an error response without processing.
+
+### Configuration validation
+
+`k6s.yaml` is parsed and validated using Zod schemas. Malformed configuration is rejected at load time with clear error messages.
+
+---
+
+## SQL injection prevention
+
+The `Db` class in `src/store/db.ts` uses multiple layers of defense:
+
+### Parameterized queries
+
+All SQL values use `?` placeholders. No user input is ever interpolated into SQL strings:
+
+```typescript
+db.fetchAll("SELECT * FROM audit_events WHERE session_id = ?", [sessionId]);
+```
+
+### Schema validation
+
+Table and column names in `insert()`, `update()`, and `delete()` operations are validated against a hardcoded `TABLE_SCHEMA` allowlist. If a table or column name is not in the allowlist, the operation is rejected.
+
+This prevents SQL injection through dynamic table or column names.
+
+### Identifier sanitization
+
+Even after allowlist validation, identifiers are checked against a strict regex (`/^[a-zA-Z_][a-zA-Z0-9_]*$/`) to ensure they contain only safe characters.
+
+---
+
+## Secrets handling
+
+### Webhook secrets
+
+Webhook secrets in `k6s.yaml` support environment variable references:
+
+```yaml
+webhooks:
+  - url: "https://hooks.slack.com/..."
+    secret: "$K6S_WEBHOOK_SECRET"
+```
+
+The `$` prefix causes Khoregos to resolve the value from `process.env` at runtime instead of reading it from the file. This avoids storing secrets in plain text.
+
+### Config snapshots
+
+When session configuration is stored in the database (for audit purposes), webhook secrets are redacted:
+
+```json
+{
+  "webhooks": [{ "url": "...", "secret": "[REDACTED]" }]
+}
+```
+
+The `sanitizeConfigForStorage()` function performs this redaction.
+
+### Signing key
+
+The HMAC signing key is stored in `.khoregos/signing.key` with `0o600` permissions. It is never included in config snapshots, database records, or audit events.
+
+---
+
+## Daemon state atomicity
+
+The daemon state file (`.khoregos/daemon.state`) is created using `O_EXCL` (exclusive create):
+
+```typescript
+const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL;
+const fd = openSync(this.stateFile, flags, 0o600);
+```
+
+This eliminates the TOCTOU (time-of-check-time-of-use) race condition between checking if a session is already running and creating the state file. If two `k6s team start` commands race, exactly one will succeed and the other will fail with `EEXIST`.
+
+---
+
+## MCP executable resolution
+
+The MCP server and hook commands are registered with the absolute path to the `k6s` executable:
+
+```typescript
+function resolveK6sExecutable(): string {
+  const argv1 = process.argv[1];
+  if (argv1) {
+    const abs = path.resolve(argv1);
+    if (existsSync(abs)) return abs;
+  }
+  throw new Error("Unable to resolve absolute path for k6s executable.");
+}
+```
+
+Paths are shell-quoted using JSON string quoting to prevent command injection:
+
+```typescript
+function shellQuote(cmd: string): string {
+  return JSON.stringify(cmd);
+}
+```
+
+---
+
+## Event type separation
+
+Agent-submitted events (via MCP `k6s_log`) are restricted to a safe allowlist:
+
+```typescript
+const AGENT_EVENT_TYPES = [
+  "log", "file_create", "file_modify", "file_delete",
+  "task_create", "task_update", "task_complete",
+];
+```
+
+System event types (`session_start`, `session_complete`, `tool_use`, `gate_triggered`, `boundary_violation`, `lock_acquired`, `lock_released`, `agent_spawn`, `agent_complete`) are reserved for internal use. An agent cannot spoof system-level events by calling `k6s_log` with a system event type -- the input is rejected and falls back to `log`.
+
+---
+
+## Tool output truncation
+
+Hook payloads may contain large tool outputs. To prevent unbounded database growth, tool outputs are truncated to the first **2,000 characters** before storage:
+
+```typescript
+details.tool_output = output.substring(0, 2000);
+```
+
+This preserves enough context to understand what happened without storing megabytes of command output.
+
+---
+
+## Security checklist for contributors
+
+When adding new features to Khoregos:
+
+- [ ] All SQL values use parameterized queries (`?` placeholders).
+- [ ] New table/column names are added to `TABLE_SCHEMA` in `db.ts`.
+- [ ] Files written to `.khoregos/` use `writeSecureFile()` or explicit `0o600` permissions.
+- [ ] External input (hook payloads, MCP arguments) is validated and bounded.
+- [ ] Secrets are never logged, stored in audit events, or included in config snapshots.
+- [ ] New audit event paths load the signing key and call `logger.start()` for HMAC chain continuity.
+- [ ] Agent-submitted event types do not overlap with system event types.
