@@ -1,0 +1,202 @@
+Khoregos integrates with industry-standard observability tools so that AI agent activity flows into the same monitoring infrastructure your organization already uses. Agents should not be a blind spot in your dashboards.
+
+---
+
+## Why observability matters for AI agents
+
+Traditional application monitoring answers questions like "how many requests per second?" and "what is the p99 latency?" AI agents introduce a new class of questions:
+
+- How many agents are active right now?
+- How long are tool invocations taking?
+- Are there boundary violations?
+- How many audit events have been recorded this session?
+- Are gate-triggering changes happening at an unusual rate?
+
+Without observability, these questions are only answerable by manually running CLI commands. With it, they show up on dashboards, trigger alerts, and integrate into on-call workflows.
+
+---
+
+## OpenTelemetry
+
+Khoregos uses the OpenTelemetry SDK for both traces and metrics. OpenTelemetry is the universal adapter: data exported via OTLP can be consumed by Grafana, Jaeger, Tempo, LangFuse, Datadog, and any other OTLP-compatible backend.
+
+### Configuration
+
+```yaml
+observability:
+  opentelemetry:
+    enabled: true
+    endpoint: "http://localhost:4317"  # OTLP endpoint.
+```
+
+When `enabled` is `false` (the default), no telemetry SDK is initialized and there is zero performance overhead.
+
+### Traces
+
+Khoregos emits spans for:
+
+- **Session lifecycle.** Start, stop, resume.
+- **Agent lifecycle.** Spawn, complete.
+- **Tool use.** Each tool invocation captured by hooks.
+- **Gate resolution.** When gate events are triggered.
+
+Spans include the session's trace ID for correlation across the entire governance timeline.
+
+### Metrics
+
+The following metrics are exported:
+
+| Metric | Type | Labels | Description |
+|--------|------|--------|-------------|
+| `k6s_sessions_total` | Counter | — | Total number of sessions started. |
+| `k6s_audit_events_total` | Counter | `event_type`, `severity` | Total audit events recorded, broken down by type and severity. |
+| `k6s_active_agents` | UpDownCounter | — | Currently active agents (incremented on spawn, decremented on complete). |
+| `k6s_boundary_violations_total` | Counter | `violation_type` | Total boundary violations, by type (`forbidden_path`, `outside_allowed`). |
+| `k6s_tool_duration_seconds` | Histogram | — | Distribution of tool execution durations. Buckets: 0.1s, 0.5s, 1s, 5s, 10s, 30s, 60s, 300s. |
+
+### Export configuration
+
+By default, traces and metrics are exported to the configured OTLP endpoint using HTTP. The exporter uses:
+
+- `SimpleSpanProcessor` (suited for short-lived hook processes).
+- 10-second periodic metric export interval.
+
+---
+
+## Prometheus
+
+Khoregos can expose a Prometheus-compatible `/metrics` endpoint for scraping.
+
+### Configuration
+
+```yaml
+observability:
+  prometheus:
+    enabled: true
+    port: 9090
+```
+
+When enabled, the same metrics available via OpenTelemetry are also served on a Prometheus endpoint at `http://localhost:{port}/metrics`.
+
+### Grafana dashboard example
+
+With Prometheus scraping Khoregos metrics, you can build Grafana dashboards showing:
+
+- **Session activity.** `k6s_sessions_total` over time.
+- **Agent count.** `k6s_active_agents` gauge.
+- **Event volume.** `k6s_audit_events_total` rate, split by severity.
+- **Boundary violations.** `k6s_boundary_violations_total` as an alert trigger.
+- **Tool performance.** `k6s_tool_duration_seconds` histogram for latency analysis.
+
+### Alert examples
+
+```yaml
+# Prometheus alert rule: boundary violation detected.
+groups:
+  - name: khoregos
+    rules:
+      - alert: BoundaryViolation
+        expr: increase(k6s_boundary_violations_total[5m]) > 0
+        for: 0s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Agent boundary violation detected"
+
+      - alert: HighCriticalEvents
+        expr: rate(k6s_audit_events_total{severity="critical"}[5m]) > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High rate of critical audit events"
+```
+
+---
+
+## Webhooks
+
+Khoregos can dispatch HTTP POST requests to configured endpoints when specific events occur.
+
+### Configuration
+
+```yaml
+observability:
+  webhooks:
+    - url: "https://hooks.slack.com/services/T00/B00/XXXX"
+      events:
+        - "gate.triggered"
+        - "session.completed"
+      secret: "$K6S_WEBHOOK_SECRET"
+```
+
+| Field | Description |
+|-------|-------------|
+| `url` | HTTP endpoint to POST to. |
+| `events` | List of event types to forward. Empty means all events. |
+| `secret` | HMAC secret for request signing. Supports `$ENV_VAR` syntax. |
+
+### Webhook payload
+
+Each webhook POST contains a JSON payload with the audit event data and session context:
+
+```json
+{
+  "event_id": "01JAB...",
+  "event_type": "gate_triggered",
+  "session_id": "01JAB...",
+  "agent_id": "01JAB...",
+  "timestamp": "2026-02-20T14:30:00Z",
+  "action": "Security-sensitive file modified: src/auth/config.ts",
+  "severity": "critical",
+  "details": { ... }
+}
+```
+
+### Request signing
+
+If a `secret` is configured, the webhook request includes an `X-K6s-Signature` header containing an HMAC-SHA256 signature of the request body. The receiving endpoint can verify this signature to confirm the request came from Khoregos.
+
+### Retry policy
+
+Failed webhook deliveries are retried 3 times with exponential backoff (1s, 4s, 16s).
+
+### Use cases
+
+| Integration | Events to subscribe | Purpose |
+|-------------|-------------------|---------|
+| Slack. | `gate.triggered`, `boundary_violation`. | Notify team when sensitive changes occur. |
+| PagerDuty. | `boundary_violation` (critical). | Alert on-call when boundaries are breached. |
+| CI/CD pipeline. | `session.completed`. | Trigger a build/test after an agent session completes. |
+| SIEM. | All events. | Feed the full audit stream into security information management. |
+
+---
+
+## Telemetry diagnostics
+
+Khoregos includes diagnostic commands for verifying observability configuration:
+
+### Smoke test
+
+```bash
+k6s telemetry smoke
+```
+
+Verifies that OpenTelemetry and Prometheus are configured correctly by emitting test spans and metrics.
+
+### Standalone serve
+
+```bash
+k6s telemetry serve
+```
+
+Starts the telemetry daemon standalone, useful for debugging metric export without running a full session.
+
+---
+
+## Performance considerations
+
+- When observability is **disabled** (the default), there is zero overhead. No SDK is initialized, no metrics are collected.
+- When **enabled**, the overhead is minimal: metric recording is in-memory, and export happens on a 10-second interval.
+- Hook processes (which are short-lived) use `SimpleSpanProcessor` to flush spans immediately rather than batching.
+- Prometheus endpoint binding is skipped in hook processes to avoid port conflicts when multiple hooks fire simultaneously.
