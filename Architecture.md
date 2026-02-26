@@ -1,5 +1,3 @@
-# Architecture
-
 ## Design philosophy
 
 Khoregos is built on a single guiding constraint: **never patch or monkey-patch Claude Code**. Anthropic's internals are not a stable API. Any integration that hooks into private interfaces will break without notice. Instead, Khoregos uses three durable, public integration surfaces.
