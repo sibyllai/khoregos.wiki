@@ -1,5 +1,3 @@
-# Getting started
-
 This guide takes you from zero to a governed Claude Code session in under five minutes.
 
 ## Prerequisites
