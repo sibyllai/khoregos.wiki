@@ -1,5 +1,3 @@
-# Configuration
-
 All Khoregos configuration lives in a single file: `k6s.yaml` at the root of your project. This file is created by `k6s init` with sensible defaults and is meant to be committed to version control.
 
 ---
