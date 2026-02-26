@@ -75,13 +75,23 @@ Fires when a teammate agent completes or is terminated.
 
 ### `Stop`
 
-Fires when the Claude Code session ends.
+Fires when the Claude Code session ends (normal exit or killed process).
 
 **What Khoregos does:**
+
+When `session.end_on_claude_exit` is `true` (the default):
 
 1. Log a `session_complete` audit event.
 2. Mark the session as `completed` in the database.
 3. Remove the daemon state file.
+
+When `session.end_on_claude_exit` is `false`:
+
+1. Log a `session_complete` audit event noting the k6s session was kept alive.
+2. The session remains `active` and the daemon state file is preserved.
+3. The user must run `k6s team stop` explicitly to end the session.
+
+This option is useful when multiple Claude Code invocations should share a single governed session without requiring a resume between each one.
 
 ---
 
