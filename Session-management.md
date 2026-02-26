@@ -97,6 +97,19 @@ k6s team stop
 
 The CLAUDE.md governance section, MCP registration, and hooks remain in place until the next `k6s team start` overwrites them. This is intentional -- it avoids disrupting an active Claude Code process.
 
+### Automatic stop on Claude exit
+
+By default, when a Claude Code session ends -- whether the user exits normally or the process is killed -- the `Stop` hook fires and Khoregos automatically completes the k6s session. This is equivalent to running `k6s team stop` and means the session is fully cleaned up without any manual step.
+
+This behavior is controlled by the `end_on_claude_exit` option in `k6s.yaml`:
+
+```yaml
+session:
+  end_on_claude_exit: true   # default
+```
+
+When set to `false`, Khoregos logs the Claude exit event but keeps the k6s session active. The daemon state file is preserved and the session remains in the `active` state. This is useful when you want to run multiple Claude Code invocations within a single governed session without resuming each time. You must then run `k6s team stop` explicitly to end the session.
+
 ---
 
 ## Resuming a session
