@@ -1,5 +1,3 @@
-# Audit trail
-
 The audit trail is the foundation of Khoregos governance. Every significant action -- file modifications, agent lifecycle events, boundary violations, gate triggers, lock operations, context saves -- is recorded as an immutable, HMAC-signed event in an append-only log.
 
 Without a reliable record of what happened, governance is theater. The audit trail makes it substance.
