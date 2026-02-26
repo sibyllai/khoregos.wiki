@@ -1,0 +1,318 @@
+# CLI reference
+
+The `k6s` command is the primary interface for human operators. All governance operations -- session management, audit inspection, configuration -- happen through the CLI.
+
+---
+
+## Top-level commands
+
+### `k6s init`
+
+Initialize governance in the current project directory.
+
+```bash
+k6s init
+```
+
+**What it does:**
+
+- Creates `k6s.yaml` with default configuration (boundaries, gates, observability stubs).
+- Creates the `.khoregos/` directory with `k6s.db` (SQLite database) and `signing.key` (HMAC key).
+- Registers the Khoregos MCP server in `.claude/settings.json` and `.mcp.json`.
+
+**Prerequisites:** The current directory should be a git repository for full functionality (git context capture, strict enforcement).
+
+### `k6s status`
+
+Show the current governance status for the project.
+
+```bash
+k6s status
+```
+
+Displays whether a session is active, the session ID, objective, and daemon state.
+
+### `k6s --version`
+
+Print the Khoregos version.
+
+```bash
+k6s --version
+```
+
+---
+
+## Team commands
+
+Manage governed agent team sessions.
+
+### `k6s team start <objective>`
+
+Start a new governed session.
+
+```bash
+k6s team start "implement user authentication with OAuth2"
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--run` | Also launch Claude Code with the objective as the prompt. |
+
+**What it does:**
+
+1. Creates a session record with operator identity (`$USER`), hostname, git branch, git SHA, and a unique trace ID.
+2. Snapshots and sanitizes the current `k6s.yaml` configuration.
+3. Injects governance rules into `.claude/CLAUDE.md`.
+4. Registers MCP server and Claude Code hooks.
+5. Creates an atomic daemon state file (`.khoregos/daemon.state`).
+6. Logs a `session_start` audit event.
+7. Auto-prunes audit events older than the configured retention period.
+
+**Example with `--run`:**
+
+```bash
+k6s team start --run "build a REST API for user management"
+```
+
+### `k6s team stop`
+
+Stop the current session.
+
+```bash
+k6s team stop
+```
+
+Marks the session as completed, removes the daemon state file, and logs a `session_complete` event.
+
+### `k6s team resume [session-id]`
+
+Resume a previous session.
+
+```bash
+# Resume the most recent session.
+k6s team resume
+
+# Resume a specific session.
+k6s team resume 01JABCDEF123456789
+```
+
+Injects the previous session's saved context into `CLAUDE.md` so agents have continuity. Creates a new session linked to the parent session.
+
+### `k6s team status`
+
+Show the status of the currently active session.
+
+```bash
+k6s team status
+```
+
+### `k6s team history`
+
+List past sessions.
+
+```bash
+k6s team history
+```
+
+---
+
+## Audit commands
+
+Query, export, and verify the audit trail.
+
+### `k6s audit show`
+
+Display audit events.
+
+```bash
+k6s audit show
+```
+
+**Filters:**
+
+| Flag | Description | Example |
+|------|-------------|---------|
+| `--session <id>` | Filter by session ID. | `--session 01JABCDEF123` |
+| `--agent <name>` | Filter by agent name. | `--agent frontend-dev` |
+| `--type <type>` | Filter by event type. | `--type tool_use` |
+| `--severity <level>` | Filter by severity (`info`, `warning`, `critical`). | `--severity critical` |
+| `--since <date>` | Only events after this date. | `--since 2026-02-20` |
+| `--trace-id <id>` | Filter by correlation trace ID. | `--trace-id abc123` |
+| `--limit <n>` | Maximum number of events to show. | `--limit 50` |
+
+**Event types:**
+
+`session_start`, `session_complete`, `agent_spawn`, `agent_complete`, `tool_use`, `file_create`, `file_modify`, `file_delete`, `task_create`, `task_update`, `task_complete`, `gate_triggered`, `boundary_violation`, `lock_acquired`, `lock_released`, `context_saved`, `log`, `system`.
+
+**Output:** A formatted table showing timestamp, agent, event type, action, and severity. Critical events are highlighted.
+
+### `k6s audit tail`
+
+Live-stream audit events as they are recorded.
+
+```bash
+k6s audit tail
+```
+
+Polls the database and displays new events in real time. Useful during active agent sessions.
+
+### `k6s audit export`
+
+Export the audit trail to a file.
+
+```bash
+k6s audit export --format json
+k6s audit export --format csv
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--format <fmt>` | Output format: `json` or `csv`. |
+| `--session <id>` | Export only events from a specific session. |
+| `--output <path>` | Write to a file instead of stdout. |
+
+### `k6s audit prune`
+
+Delete audit events older than the configured retention period.
+
+```bash
+k6s audit prune
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--dry-run` | Show what would be deleted without deleting. |
+| `--before <date>` | Override the retention period with a specific cutoff date. |
+
+### `k6s audit verify`
+
+Verify the HMAC chain integrity of the audit trail.
+
+```bash
+k6s audit verify
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--session <id>` | Verify only a specific session's chain. |
+
+Walks every event in sequence order and confirms that each HMAC matches the expected value based on the previous event's HMAC and the current event's content. Reports:
+
+- **Gaps:** Missing sequence numbers.
+- **Missing HMACs:** Events without a signature.
+- **Mismatches:** Events where the computed HMAC does not match the stored one.
+- **Valid:** Total number of correctly chained events.
+
+---
+
+## Session commands
+
+Browse and manage session records.
+
+### `k6s session list`
+
+List all sessions.
+
+```bash
+k6s session list
+```
+
+### `k6s session show <session-id>`
+
+Show detailed information for a session.
+
+```bash
+k6s session show 01JABCDEF123456789
+```
+
+Displays: objective, state, operator, hostname, git branch/SHA, start/end times, trace ID, and event counts.
+
+### `k6s session latest`
+
+Show the most recent session.
+
+```bash
+k6s session latest
+```
+
+### `k6s session context <session-id>`
+
+View saved context entries for a session.
+
+```bash
+k6s session context 01JABCDEF123456789
+```
+
+Shows all key-value context entries that agents saved during the session via the `k6s_save_context` MCP tool.
+
+### `k6s session delete <session-id>`
+
+Delete a session and its associated data.
+
+```bash
+k6s session delete 01JABCDEF123456789
+```
+
+---
+
+## Telemetry commands
+
+Diagnostics for the observability integration.
+
+### `k6s telemetry smoke`
+
+Run a smoke test to verify OpenTelemetry and Prometheus are configured correctly.
+
+```bash
+k6s telemetry smoke
+```
+
+### `k6s telemetry serve`
+
+Start the telemetry daemon standalone (for debugging).
+
+```bash
+k6s telemetry serve
+```
+
+---
+
+## MCP commands
+
+### `k6s mcp serve`
+
+Start the MCP server. This is normally invoked automatically by Claude Code, not by humans directly.
+
+```bash
+k6s mcp serve --project-root /path/to/project
+```
+
+---
+
+## Hook commands (internal)
+
+These are invoked by Claude Code hooks, not by humans. Documented here for completeness.
+
+### `k6s hook post-tool-use`
+
+Handles the `PostToolUse` hook. Reads the hook payload from stdin, correlates agent identity, classifies severity, checks gate patterns, and logs a `tool_use` audit event.
+
+### `k6s hook subagent-start`
+
+Handles the `SubagentStart` hook. Registers a new agent in the database and logs an `agent_spawn` event.
+
+### `k6s hook subagent-stop`
+
+Handles the `SubagentStop` hook. Marks the agent as completed and logs an `agent_complete` event.
+
+### `k6s hook session-stop`
+
+Handles the `Stop` hook. Marks the session as completed and removes the daemon state.
