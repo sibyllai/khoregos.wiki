@@ -1,5 +1,3 @@
-# Roadmap
-
 Khoregos is developed in phases, each delivering standalone value. Phases 1 through 3 are complete. This page describes what comes next.
 
 ---
@@ -22,6 +20,7 @@ Khoregos is developed in phases, each delivering standalone value. Phases 1 thro
 | Audit pruning with retention policy. | Complete. |
 | OpenTelemetry traces and metrics. | Complete. |
 | Prometheus metrics endpoint. | Complete. |
+| Webhook dispatcher with HMAC signing and retries. | Complete. |
 | Correlation IDs (trace_id). | Complete. |
 | Tool duration tracking. | Complete. |
 | Security hardening (SQL injection, input validation, permissions). | Complete. |
