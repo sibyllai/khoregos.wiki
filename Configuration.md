@@ -47,6 +47,7 @@ boundaries:
       - "**/*.pem"
       - "**/*.key"
     enforcement: advisory
+    max_tool_calls_per_session: 200  # Optional per-agent tool call limit.
 
 gates:
   # Flag dependency file changes for human review.
@@ -135,6 +136,7 @@ An array of boundary rules. Each rule matches agents by name pattern and defines
 | `allowed_paths` | string[] | `[]` | Gitignore-style glob patterns. If non-empty, the agent can **only** modify files matching these patterns. |
 | `forbidden_paths` | string[] | `[]` | Gitignore-style glob patterns. The agent is **never** allowed to modify files matching these patterns. Forbidden paths take precedence over allowed paths. |
 | `enforcement` | `"advisory"` \| `"strict"` | `"advisory"` | `advisory` logs violations but allows the change. `strict` will revert the change via `git checkout` (roadmap feature, requires git repo). |
+| `max_tool_calls_per_session` | number | — | Optional. Maximum tool calls an agent matching this boundary may make per session. When exceeded, a `boundary_violation` event is logged once and MCP tools append a warning to responses. |
 
 **How matching works:**
 
