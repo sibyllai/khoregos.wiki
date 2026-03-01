@@ -1,3 +1,5 @@
+# Security
+
 Khoregos is governance infrastructure. If the governance layer itself is compromised, everything it protects is compromised. Security is not a feature of Khoregos -- it is a prerequisite.
 
 ---
@@ -197,7 +199,7 @@ const AGENT_EVENT_TYPES = [
 ];
 ```
 
-System event types (`session_start`, `session_complete`, `tool_use`, `gate_triggered`, `boundary_violation`, `lock_acquired`, `lock_released`, `agent_spawn`, `agent_complete`) are reserved for internal use. An agent cannot spoof system-level events by calling `k6s_log` with a system event type -- the input is rejected and falls back to `log`.
+System event types (`session_start`, `session_complete`, `tool_use`, `dependency_added`, `dependency_removed`, `dependency_updated`, `gate_triggered`, `boundary_violation`, `lock_acquired`, `lock_released`, `agent_spawn`, `agent_complete`) are reserved for internal use. An agent cannot spoof system-level events by calling `k6s_log` with a system event type -- the input is rejected and falls back to `log`.
 
 ---
 
