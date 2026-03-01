@@ -1,5 +1,3 @@
-# CLI reference
-
 The `k6s` command is the primary interface for human operators. All governance operations -- session management, audit inspection, configuration -- happen through the CLI.
 
 ---
@@ -68,7 +66,8 @@ k6s team start "implement user authentication with OAuth2"
 4. Registers MCP server and Claude Code hooks.
 5. Creates an atomic daemon state file (`.khoregos/daemon.state`).
 6. Logs a `session_start` audit event.
-7. Auto-prunes audit events older than the configured retention period.
+7. Initializes webhook dispatch when `observability.webhooks` is configured.
+8. Auto-prunes audit events older than the configured retention period.
 
 **Example with `--run`:**
 
@@ -321,7 +320,7 @@ These are invoked by Claude Code hooks, not by humans. Documented here for compl
 
 ### `k6s hook post-tool-use`
 
-Handles the `PostToolUse` hook. Reads the hook payload from stdin, correlates agent identity, classifies severity, checks gate patterns, detects dependency changes in `package.json`, and logs audit events.
+Handles the `PostToolUse` hook. Reads the hook payload from stdin, correlates agent identity, classifies severity, checks gate patterns, detects dependency changes in `package.json`, logs audit events, and triggers configured webhooks through the audit pipeline.
 
 ### `k6s hook subagent-start`
 
