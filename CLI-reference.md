@@ -67,7 +67,9 @@ k6s team start "implement user authentication with OAuth2"
 5. Creates an atomic daemon state file (`.khoregos/daemon.state`).
 6. Logs a `session_start` audit event.
 7. Initializes webhook dispatch when `observability.webhooks` is configured.
-8. Auto-prunes audit events older than the configured retention period.
+8. Loads and initializes plugins when `plugins` is configured (calls `onSessionStart`).
+9. Auto-prunes audit events older than the configured retention period.
+10. Validates git repository precondition when strict enforcement is configured.
 
 **Example with `--run`:**
 
@@ -83,7 +85,7 @@ Stop the current session.
 k6s team stop
 ```
 
-Marks the session as completed, removes the daemon state file, and logs a `session_complete` event.
+Marks the session as completed, calls plugin `onSessionStop` hooks, removes the daemon state file, and logs a `session_complete` event.
 
 ### `k6s team resume [session-id]`
 
@@ -97,7 +99,7 @@ k6s team resume
 k6s team resume 01JABCDEF123456789
 ```
 
-Injects the previous session's saved context into `CLAUDE.md` so agents have continuity. Creates a new session linked to the parent session.
+Injects the previous session's saved context into `CLAUDE.md` so agents have continuity. Creates a new session linked to the parent session. Loads plugins if configured.
 
 ### `k6s team status`
 
