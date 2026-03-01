@@ -1,3 +1,5 @@
+# Hooks and agent tracking
+
 Claude Code lifecycle hooks are the non-cooperative integration channel. They fire after agent actions regardless of whether the agent uses MCP tools. This is the safety net that ensures the audit trail is comprehensive even when agents ignore governance instructions.
 
 ---
@@ -124,6 +126,29 @@ The `PostToolUse` hook integrates with the gate system to flag sensitive file mo
 3. The gate event includes the matching rule name, the file path, and the trigger pattern.
 
 This creates a natural review queue: after a session, running `k6s audit show --type gate_triggered` shows every sensitive file change that needs human review.
+
+---
+
+## Dependency change detection
+
+After logging the `tool_use` event, the `PostToolUse` handler checks whether any affected files are named `package.json`. When one is found, it diffs the current file against the last committed version using `git show HEAD:<path>`.
+
+For each dependency that was added, removed, or had its version changed (in both `dependencies` and `devDependencies`), a separate audit event is logged:
+
+| Event type | Logged when |
+|------------|-------------|
+| `dependency_added` | A new package appears. |
+| `dependency_removed` | A package is no longer present. |
+| `dependency_updated` | A package's version string changed. |
+
+Each event includes the package name, old and new versions, and the file path. All dependency events are classified as `warning` severity.
+
+**Edge cases:**
+
+- If the file is new (not yet committed), all current dependencies are treated as `dependency_added`.
+- If the project is not a git repository, no dependency events are logged.
+- If `package.json` is malformed, the handler writes a warning to stderr and continues without logging dependency events.
+- `package-lock.json` is intentionally excluded — transitive dependency changes are too noisy for event-level tracking.
 
 ---
 
