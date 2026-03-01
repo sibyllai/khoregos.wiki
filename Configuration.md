@@ -135,7 +135,7 @@ An array of boundary rules. Each rule matches agents by name pattern and defines
 | `pattern` | string | Required | Glob pattern matched against agent names. Use `"*"` for a catch-all. Use `"frontend-*"` to match all agents whose names start with `frontend-`. |
 | `allowed_paths` | string[] | `[]` | Gitignore-style glob patterns. If non-empty, the agent can **only** modify files matching these patterns. |
 | `forbidden_paths` | string[] | `[]` | Gitignore-style glob patterns. The agent is **never** allowed to modify files matching these patterns. Forbidden paths take precedence over allowed paths. |
-| `enforcement` | `"advisory"` \| `"strict"` | `"advisory"` | `advisory` logs violations but allows the change. `strict` will revert the change via `git checkout` (roadmap feature, requires git repo). |
+| `enforcement` | `"advisory"` \| `"strict"` | `"advisory"` | `advisory` logs violations but allows the change. `strict` reverts the change via `git checkout` (requires git repo). |
 | `max_tool_calls_per_session` | number | — | Optional. Maximum tool calls an agent matching this boundary may make per session. When exceeded, a `boundary_violation` event is logged once and MCP tools append a warning to responses. |
 
 **How matching works:**
@@ -196,13 +196,15 @@ Webhook delivery behavior:
 
 ### `plugins`
 
-An array of plugin declarations (roadmap feature).
+An array of plugin declarations. Plugins are loaded at `k6s team start` and `k6s team resume`. See [Plugins](Plugins.md) for the full developer guide.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `name` | string | Plugin name. |
-| `module` | string | Node.js module to import. |
-| `config` | object | Arbitrary key-value configuration passed to the plugin. |
+| `name` | string | Plugin name. Used in log prefixes (`[k6s:plugin:<name>]`). |
+| `module` | string | ESM module to import. Accepts a relative path (`./plugins/foo.mjs`), absolute path, or npm package name (`k6s-plugin-foo`). |
+| `config` | object | Arbitrary key-value configuration passed to the plugin factory function. |
+
+**Security note:** If `module` is a relative path, add that path to `forbidden_paths` in your boundary rules to prevent agents from overwriting the plugin file. See [Security](Security.md) for details.
 
 ---
 
