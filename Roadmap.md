@@ -27,25 +27,15 @@ Khoregos is developed in phases, each delivering standalone value. Phases 1 thro
 | Audit report generation (`k6s audit report`). | Complete. |
 | Dependency change detection (supply chain visibility). | Complete. |
 | Agent resource limits (`max_tool_calls_per_session`). | Complete. |
+| Strict boundary enforcement (git-backed revert). | Complete. |
 
 ---
 
-## Phase 4: Strict enforcement, plugins, and supply chain visibility
+## Phase 4: Plugin architecture
 
-**Goal:** Move from advisory governance to hard enforcement. Make Khoregos extensible.
+**Goal:** Make Khoregos extensible.
 
-**Estimated timeline:** 3 weeks.
-
-### Strict boundary enforcement
-
-When `enforcement: strict` is set in `k6s.yaml`:
-
-- The `post-tool-use` hook checks whether file modifications are within the agent's allowed boundaries.
-- If a violation is detected, the file change is reverted via `git checkout -- <file>`.
-- The original content is preserved in the audit event details.
-- A `boundary_violation` event is logged with `enforcement_action: "reverted"`.
-
-Strict mode requires the project to be a git repository.
+**Estimated timeline:** 2 weeks.
 
 ### Plugin architecture
 
@@ -163,7 +153,7 @@ For the dashboard and API:
 
 | Compliance area | Phase 4 | Phase 5 | Phase 6 |
 |----------------|---------|---------|---------|
-| Change management. | Strict enforcement, audit reports. | Standards-mapped reports. | Role-based approvals. |
+| Change management. | Audit reports. | Standards-mapped reports. | Role-based approvals. |
 | Supply chain security. | Dependency tracking. | — | Multi-project visibility. |
 | Audit integrity. | — | External timestamping. | — |
 | Data classification. | — | Classification tags. | — |
