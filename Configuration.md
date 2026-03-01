@@ -88,8 +88,8 @@ observability:
   webhooks: []
     # - url: "https://hooks.slack.com/services/T00/B00/XXXX"
     #   events:
-    #     - "gate.triggered"
-    #     - "session.completed"
+    #     - "gate_triggered"
+    #     - "boundary_violation"
     #   secret: "$K6S_WEBHOOK_SECRET"
 
 plugins: []
@@ -185,6 +185,12 @@ An array of webhook configurations.
 | `url` | string | HTTP endpoint to POST events to. |
 | `events` | string[] | Which events to send. Empty means all events. |
 | `secret` | string | HMAC secret for request signing. Supports `$ENV_VAR` syntax to read from environment variables. Secrets are redacted in config snapshots stored in the database. |
+
+Webhook delivery behavior:
+
+- Dispatch is asynchronous and fire-and-forget from the audit logger.
+- Failed deliveries are retried up to 3 total attempts with exponential backoff delays of 1 second and 4 seconds.
+- If `secret` is omitted, no `X-K6s-Signature` header is sent.
 
 ### `plugins`
 
