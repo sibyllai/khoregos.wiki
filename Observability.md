@@ -125,8 +125,8 @@ observability:
   webhooks:
     - url: "https://hooks.slack.com/services/T00/B00/XXXX"
       events:
-        - "gate.triggered"
-        - "session.completed"
+        - "gate_triggered"
+        - "boundary_violation"
       secret: "$K6S_WEBHOOK_SECRET"
 ```
 
@@ -142,14 +142,19 @@ Each webhook POST contains a JSON payload with the audit event data and session 
 
 ```json
 {
-  "event_id": "01JAB...",
-  "event_type": "gate_triggered",
-  "session_id": "01JAB...",
-  "agent_id": "01JAB...",
-  "timestamp": "2026-02-20T14:30:00Z",
-  "action": "Security-sensitive file modified: src/auth/config.ts",
-  "severity": "critical",
-  "details": { ... }
+  "event": {
+    "id": "01JAB...",
+    "eventType": "gate_triggered",
+    "sessionId": "01JAB...",
+    "agentId": "01JAB...",
+    "action": "Sensitive file modified: Security File Changes — src/auth/config.ts",
+    "severity": "warning"
+  },
+  "session": {
+    "sessionId": "01JAB...",
+    "traceId": "9f07b3e0-56fe-4dc1-997a-a0d4ec880fe5"
+  },
+  "timestamp": "2026-02-20T14:30:00Z"
 }
 ```
 
@@ -159,15 +164,21 @@ If a `secret` is configured, the webhook request includes an `X-K6s-Signature` h
 
 ### Retry policy
 
-Failed webhook deliveries are retried 3 times with exponential backoff (1s, 4s, 16s).
+Webhook delivery uses 3 total attempts with exponential backoff delays of 1 second and 4 seconds between attempts.
+
+### Delivery semantics
+
+- Dispatch is fire-and-forget from the audit logger and never blocks event persistence.
+- Delivery errors are caught and logged to stderr so webhook failures do not crash the process.
+- In short-lived hook subprocesses, retries still run in-process and can add latency before the hook exits.
 
 ### Use cases
 
 | Integration | Events to subscribe | Purpose |
 |-------------|-------------------|---------|
-| Slack. | `gate.triggered`, `boundary_violation`. | Notify team when sensitive changes occur. |
+| Slack. | `gate_triggered`, `boundary_violation`. | Notify team when sensitive changes occur. |
 | PagerDuty. | `boundary_violation` (critical). | Alert on-call when boundaries are breached. |
-| CI/CD pipeline. | `session.completed`. | Trigger a build/test after an agent session completes. |
+| CI/CD pipeline. | `session_complete`. | Trigger a build/test after an agent session completes. |
 | SIEM. | All events. | Feed the full audit stream into security information management. |
 
 ---
