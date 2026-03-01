@@ -1,3 +1,5 @@
+# Roadmap
+
 Khoregos is developed in phases, each delivering standalone value. Phases 1 through 3 are complete. This page describes what comes next.
 
 ---
@@ -23,6 +25,8 @@ Khoregos is developed in phases, each delivering standalone value. Phases 1 thro
 | Correlation IDs (trace_id). | Complete. |
 | Tool duration tracking. | Complete. |
 | Security hardening (SQL injection, input validation, permissions). | Complete. |
+| Audit report generation (`k6s audit report`). | Complete. |
+| Dependency change detection (supply chain visibility). | Complete. |
 
 ---
 
@@ -31,28 +35,6 @@ Khoregos is developed in phases, each delivering standalone value. Phases 1 thro
 **Goal:** Move from advisory governance to hard enforcement. Make Khoregos extensible.
 
 **Estimated timeline:** 3 weeks.
-
-### Audit report generation
-
-A new `k6s audit report` command that generates a structured Markdown report from a session's audit events:
-
-- Timeline of all events.
-- Agents involved and their roles.
-- Files modified (with severity annotations).
-- Gate-triggered events requiring review.
-- Boundary violations.
-
-This is the artifact that gets attached to a pull request or handed to a compliance reviewer.
-
-### Dependency change detection
-
-Semantic detection of package additions, removals, and updates:
-
-- When `package.json` or `package-lock.json` changes, Khoregos diffs before/after to extract specific package changes.
-- New event types: `dependency_added`, `dependency_removed`, `dependency_updated`.
-- Each event includes the package name and version.
-
-This is the foundation for supply chain security visibility.
 
 ### Strict boundary enforcement
 
