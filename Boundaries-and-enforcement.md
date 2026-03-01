@@ -74,16 +74,22 @@ When `enforcement: advisory`:
 
 Advisory mode is appropriate when you want visibility into boundary crossings without disrupting agent workflow. It is the default because it is non-destructive and provides immediate value.
 
-### Strict mode (roadmap)
+### Strict mode
 
 When `enforcement: strict`:
 
-- The violation is logged and recorded (same as advisory).
-- The file change is **reverted** via `git checkout -- <file>`.
-- The original content is captured in the audit event details so nothing is truly lost.
-- The agent receives an error via the MCP tool response.
+- The `post-tool-use` hook checks every file modification against the agent's boundary rules.
+- If a violation is detected, the file change is **reverted** using a three-tier fallback: `git checkout -- <file>`, then `git rm -f`, then filesystem removal for untracked files.
+- A `boundary_violation` event is logged with severity `critical` and `enforcement_action: "reverted"`.
+- The violating content is captured in the violation record for forensic review.
 
-Strict mode requires the project to be a git repository. It is currently on the roadmap (Phase 4) and is not yet implemented.
+Strict mode requires the project to be a git repository. `k6s team start` and `k6s team resume` verify this precondition and exit with an error if strict enforcement is configured outside a git repo.
+
+#### Security hardening
+
+- **Symlink protection.** If the violating file is a symlink, its content is not read. This prevents data exfiltration attacks where an agent creates a symlink to a sensitive file outside the project to leak its content into audit logs.
+- **Path containment.** The filesystem removal fallback verifies that the resolved path is under the project root before deleting. Paths that resolve outside the project root are refused.
+- **Write tool filtering.** Strict enforcement only applies to write operations (`Write`, `Edit`, `Bash`, `MultiEdit`). Read-only tool calls are not affected.
 
 ---
 
@@ -222,7 +228,7 @@ boundaries:
       - "**/credentials/**"
       - "deploy/**"
       - "terraform/**"
-    enforcement: strict  # Reverts unauthorized changes (requires Phase 4).
+    enforcement: strict
 ```
 
 ### Single-agent project
