@@ -1,3 +1,5 @@
+# CLI reference
+
 The `k6s` command is the primary interface for human operators. All governance operations -- session management, audit inspection, configuration -- happen through the CLI.
 
 ---
@@ -142,7 +144,7 @@ k6s audit show
 
 **Event types:**
 
-`session_start`, `session_complete`, `agent_spawn`, `agent_complete`, `tool_use`, `file_create`, `file_modify`, `file_delete`, `task_create`, `task_update`, `task_complete`, `gate_triggered`, `boundary_violation`, `lock_acquired`, `lock_released`, `context_saved`, `log`, `system`.
+`session_start`, `session_complete`, `agent_spawn`, `agent_complete`, `tool_use`, `dependency_added`, `dependency_removed`, `dependency_updated`, `file_create`, `file_modify`, `file_delete`, `task_create`, `task_update`, `task_complete`, `gate_triggered`, `boundary_violation`, `lock_acquired`, `lock_released`, `context_saved`, `log`, `system`.
 
 **Output:** A formatted table showing timestamp, agent, event type, action, and severity. Critical events are highlighted.
 
@@ -187,6 +189,24 @@ k6s audit prune
 |------|-------------|
 | `--dry-run` | Show what would be deleted without deleting. |
 | `--before <date>` | Override the retention period with a specific cutoff date. |
+
+### `k6s audit report`
+
+Generate a structured Markdown report for a session.
+
+```bash
+k6s audit report --session latest
+k6s audit report --session latest --output report.md
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
+| `--output <file>` | Write to a file instead of stdout. |
+
+Produces a Markdown document with session summary, agents, HMAC chain verification, event timeline, files modified, gate annotations, boundary violations, and event breakdowns by type and severity.
 
 ### `k6s audit verify`
 
@@ -301,7 +321,7 @@ These are invoked by Claude Code hooks, not by humans. Documented here for compl
 
 ### `k6s hook post-tool-use`
 
-Handles the `PostToolUse` hook. Reads the hook payload from stdin, correlates agent identity, classifies severity, checks gate patterns, and logs a `tool_use` audit event.
+Handles the `PostToolUse` hook. Reads the hook payload from stdin, correlates agent identity, classifies severity, checks gate patterns, detects dependency changes in `package.json`, and logs audit events.
 
 ### `k6s hook subagent-start`
 
