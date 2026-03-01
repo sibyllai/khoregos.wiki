@@ -1,59 +1,41 @@
-Khoregos is developed in phases, each delivering standalone value. Phases 1 through 3 are complete. This page describes what comes next.
+Khoregos is developed in phases, each delivering standalone value. Phases 1 through 4 are complete. This page describes the current state and what comes next.
 
 ---
 
-## Current state (v0.6.0)
+## Current state (v0.7.0)
 
-| Capability | Status |
-|------------|--------|
-| Audit trail with HMAC chain. | Complete. |
-| Session persistence and resumption. | Complete. |
-| Agent boundary enforcement (advisory mode). | Complete. |
-| File locking for multi-agent coordination. | Complete. |
-| Sensitive file detection (gate annotations). | Complete. |
-| Severity classification (info/warning/critical). | Complete. |
-| MCP server with governance tools. | Complete. |
-| Claude Code hook integration (all four hooks). | Complete. |
-| Agent identity correlation. | Complete. |
-| Audit export (JSON, CSV). | Complete. |
-| Audit verification (HMAC chain walk). | Complete. |
-| Audit pruning with retention policy. | Complete. |
-| OpenTelemetry traces and metrics. | Complete. |
-| Prometheus metrics endpoint. | Complete. |
-| Webhook dispatcher with HMAC signing and retries. | Complete. |
-| Correlation IDs (trace_id). | Complete. |
-| Tool duration tracking. | Complete. |
-| Security hardening (SQL injection, input validation, permissions). | Complete. |
-| Audit report generation (`k6s audit report`). | Complete. |
-| Dependency change detection (supply chain visibility). | Complete. |
-| Agent resource limits (`max_tool_calls_per_session`). | Complete. |
-| Strict boundary enforcement (git-backed revert). | Complete. |
-
----
-
-## Phase 4: Plugin architecture
-
-**Goal:** Make Khoregos extensible.
-
-**Estimated timeline:** 2 weeks.
-
-### Plugin architecture
-
-An extensibility system that lets organizations add custom governance logic:
-
-- A plugin is a Node.js ESM module that exports hook functions.
-- Available hooks: `onAuditEvent`, `onGateTrigger`, `onBoundaryCheck`, `onSessionStart`, `onSessionStop`, `onToolUse`.
-- Plugins are declared in `k6s.yaml` and loaded at session start.
-- A plugin SDK package (`@khoregos/plugin-sdk`) provides TypeScript types and a test harness.
-- Built-in plugins: the existing severity classification rules extracted into a configurable plugin.
+| Capability | Phase | Status |
+|------------|-------|--------|
+| Audit trail with HMAC chain. | 1 | Complete. |
+| Session persistence and resumption. | 1 | Complete. |
+| Agent boundary enforcement (advisory mode). | 1 | Complete. |
+| File locking for multi-agent coordination. | 1 | Complete. |
+| Sensitive file detection (gate annotations). | 2 | Complete. |
+| Severity classification (info/warning/critical). | 2 | Complete. |
+| MCP server with governance tools. | 2 | Complete. |
+| Claude Code hook integration (all four hooks). | 2 | Complete. |
+| Agent identity correlation. | 2 | Complete. |
+| Audit export (JSON, CSV). | 2 | Complete. |
+| Audit verification (HMAC chain walk). | 2 | Complete. |
+| Audit pruning with retention policy. | 2 | Complete. |
+| OpenTelemetry traces and metrics. | 3 | Complete. |
+| Prometheus metrics endpoint. | 3 | Complete. |
+| Webhook dispatcher with HMAC signing and retries. | 3 | Complete. |
+| Correlation IDs (trace_id). | 3 | Complete. |
+| Tool duration tracking. | 3 | Complete. |
+| Audit report generation (`k6s audit report`). | 4 | Complete. |
+| Dependency change detection (supply chain visibility). | 4 | Complete. |
+| Agent resource limits (`max_tool_calls_per_session`). | 4 | Complete. |
+| Strict boundary enforcement (git-backed revert). | 4 | Complete. |
+| Symlink exfiltration and path traversal hardening. | 4 | Complete. |
+| Plugin architecture (ESM module extensibility). | 4 | Complete. |
+| Security hardening (SQL injection, input validation, permissions). | 1-4 | Complete. |
 
 ---
 
 ## Phase 5: Compliance readiness
 
 **Goal:** Provide out-of-the-box compliance tooling for common enterprise requirements.
-
-**Estimated timeline:** 3-4 weeks.
 
 ### Audit report templates
 
@@ -102,8 +84,6 @@ A `k6s compliance checkpoint` command that generates a point-in-time attestation
 
 **Goal:** Multi-developer support, centralized management, and access control.
 
-**Estimated timeline:** 4+ weeks.
-
 ### JSON output for CI/CD
 
 `--json` flag on all CLI commands for machine-readable output. Enables:
@@ -149,18 +129,18 @@ For the dashboard and API:
 
 ---
 
-## Compliance coverage by phase
+## Compliance coverage
 
-| Compliance area | Phase 4 | Phase 5 | Phase 6 |
-|----------------|---------|---------|---------|
-| Change management. | Audit reports. | Standards-mapped reports. | Role-based approvals. |
+| Compliance area | Delivered (v0.7.0) | Phase 5 | Phase 6 |
+|-----------------|--------------------|---------|---------|
+| Change management. | Audit reports, strict enforcement, plugin hooks. | Standards-mapped reports. | Role-based approvals. |
 | Supply chain security. | Dependency tracking. | — | Multi-project visibility. |
-| Audit integrity. | — | External timestamping. | — |
+| Audit integrity. | HMAC chain, verification. | External timestamping. | — |
 | Data classification. | — | Classification tags. | — |
-| Access control. | — | — | RBAC, SSO. |
+| Access control. | Agent boundaries, resource limits. | — | RBAC, SSO. |
 | Compliance reporting. | Audit report generation. | SOC 2 / ISO 27001 templates. | — |
-| Data retention. | — | Automated enforcement. | — |
-| Extensibility. | Plugin system. | Compliance plugins. | PostgreSQL backend. |
+| Data retention. | Manual pruning with retention policy. | Automated enforcement. | — |
+| Extensibility. | Plugin system, webhooks. | Compliance plugins. | PostgreSQL backend. |
 
 ---
 
