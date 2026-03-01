@@ -1,5 +1,3 @@
-# Security
-
 Khoregos is governance infrastructure. If the governance layer itself is compromised, everything it protects is compromised. Security is not a feature of Khoregos -- it is a prerequisite.
 
 ---
@@ -132,6 +130,16 @@ webhooks:
 
 The `$` prefix causes Khoregos to resolve the value from `process.env` at runtime instead of reading it from the file. This avoids storing secrets in plain text.
 
+### Webhook request signing
+
+When a webhook `secret` is configured, each outbound request includes:
+
+- Header: `X-K6s-Signature: sha256=<hex_digest>.`
+- Algorithm: HMAC-SHA256 over the exact JSON request body bytes.
+- Verification model: receivers recompute the digest with the shared secret and compare it to the header.
+
+If no `secret` is configured, Khoregos intentionally omits `X-K6s-Signature`.
+
 ### Config snapshots
 
 When session configuration is stored in the database (for audit purposes), webhook secrets are redacted:
@@ -147,6 +155,14 @@ The `sanitizeConfigForStorage()` function performs this redaction.
 ### Signing key
 
 The HMAC signing key is stored in `.khoregos/signing.key` with `0o600` permissions. It is never included in config snapshots, database records, or audit events.
+
+### Webhook failure isolation
+
+Webhook delivery is a side effect of audit logging and must not compromise integrity or availability:
+
+- Audit events are inserted before webhook dispatch begins.
+- Dispatch is fire-and-forget, and async failures are caught and logged to stderr.
+- Retry behavior (3 attempts total, with 1 second and 4 second delays) is bounded.
 
 ---
 
