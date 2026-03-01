@@ -51,6 +51,9 @@ Each audit event contains the following fields:
 | `task_create` | Agent creates a task (via MCP). | MCP tool. |
 | `task_update` | Agent updates task progress (via MCP). | MCP tool. |
 | `task_complete` | Agent marks a task complete (via MCP). | MCP tool. |
+| `dependency_added` | A new dependency was added to `package.json`. | Hook. |
+| `dependency_removed` | A dependency was removed from `package.json`. | Hook. |
+| `dependency_updated` | A dependency version was changed in `package.json`. | Hook. |
 | `gate_triggered` | A file change matches a gate rule. | Hook / watcher. |
 | `boundary_violation` | An agent accesses a file outside its allowed boundaries. | Enforcer / MCP. |
 | `lock_acquired` | An agent acquires a file lock. | MCP tool. |
@@ -193,6 +196,33 @@ Produces a flat CSV file for spreadsheet analysis.
 
 ---
 
+## Audit report
+
+The `k6s audit report` command generates a structured Markdown document from a session's audit data. This is the artifact that gets attached to a pull request or handed to a compliance reviewer.
+
+```bash
+# Print to stdout.
+k6s audit report --session latest
+
+# Write to a file.
+k6s audit report --session latest --output report.md
+```
+
+The report includes:
+
+- **Session summary.** Operator, hostname, git branch and SHA, duration, trace ID, and k6s version.
+- **Agents.** Names, roles, states, and spawn times.
+- **Audit chain integrity.** Result of an HMAC chain verification (valid/invalid, events checked, errors).
+- **Event timeline.** Full chronological table of all audit events with agent, severity, and type.
+- **Files modified.** Deduplicated, sorted list of all file paths affected during the session.
+- **Sensitive file annotations.** Gate-triggered events requiring human review.
+- **Boundary violations.** Table of path violations with agent, type, and enforcement action.
+- **Event summary.** Breakdowns by event type and severity.
+
+Table cell values are escaped to prevent Markdown injection from stored data (pipes and HTML angle brackets are sanitized).
+
+---
+
 ## Retention and pruning
 
 Audit events are retained according to the `session.audit_retention_days` setting in `k6s.yaml` (default: 365 days).
@@ -238,4 +268,13 @@ Use agent-specific filtering to understand which agents were most active:
 
 ```bash
 k6s audit show --agent frontend-dev --type tool_use
+```
+
+### Dependency change review
+
+After a session, review what packages were added or updated:
+
+```bash
+k6s audit show --type dependency_added
+k6s audit show --type dependency_updated
 ```
