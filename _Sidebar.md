@@ -17,6 +17,7 @@
 - [Boundaries and enforcement](Boundaries-and-enforcement)
 - [MCP integration](MCP-integration)
 - [Hooks and agent tracking](Hooks-and-agent-tracking)
+- [Plugins](Plugins)
 
 **Operations**
 
