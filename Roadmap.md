@@ -2,7 +2,7 @@ Khoregos is developed in phases, each delivering standalone value. Phases 1 thro
 
 ---
 
-## Current state (v0.5.0)
+## Current state (v0.6.0)
 
 | Capability | Status |
 |------------|--------|
@@ -26,6 +26,7 @@ Khoregos is developed in phases, each delivering standalone value. Phases 1 thro
 | Security hardening (SQL injection, input validation, permissions). | Complete. |
 | Audit report generation (`k6s audit report`). | Complete. |
 | Dependency change detection (supply chain visibility). | Complete. |
+| Agent resource limits (`max_tool_calls_per_session`). | Complete. |
 
 ---
 
@@ -55,13 +56,6 @@ An extensibility system that lets organizations add custom governance logic:
 - Plugins are declared in `k6s.yaml` and loaded at session start.
 - A plugin SDK package (`@khoregos/plugin-sdk`) provides TypeScript types and a test harness.
 - Built-in plugins: the existing severity classification rules extracted into a configurable plugin.
-
-### Agent-specific resource limits
-
-Per-agent enforcement of resource consumption:
-
-- `max_tool_calls_per_session` in boundary configuration.
-- When exceeded, MCP tools return a warning and an audit event is logged.
 
 ---
 
