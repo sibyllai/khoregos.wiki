@@ -231,6 +231,26 @@ This preserves enough context to understand what happened without storing megaby
 
 ---
 
+## Strict enforcement hardening
+
+Strict boundary enforcement reverts file changes that violate agent boundaries. Because this involves reading file content and deleting files, the revert path is hardened against two attack vectors.
+
+### Symlink exfiltration prevention
+
+If an agent creates a symlink to a sensitive file outside the project (e.g., `src/config.txt → /etc/shadow`), the boundary check correctly identifies a violation. Without protection, the revert path would read through the symlink and store the target file's content in the audit trail — a data exfiltration vector.
+
+Khoregos defends against this by calling `lstatSync` before reading file content. If the path is a symlink, content capture is skipped and a placeholder is stored instead. The symlink itself is deleted without following it.
+
+### Path containment on filesystem deletion
+
+The revert path uses a three-tier fallback: `git checkout`, `git rm`, and finally `rmSync` for fully untracked files. The `rmSync` fallback validates that the resolved path is under the project root before deleting. Paths that resolve outside the project root are refused, preventing an agent from tricking the enforcement layer into deleting arbitrary files.
+
+### Git repository precondition
+
+Both `k6s team start` and `k6s team resume` verify that the project is inside a git repository when any boundary has `enforcement: strict`. This prevents silent degradation where strict enforcement would have no functioning revert mechanism.
+
+---
+
 ## Security checklist for contributors
 
 When adding new features to Khoregos:
