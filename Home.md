@@ -8,25 +8,26 @@ AI coding agents can ship code faster than any team in history. Khoregos exists 
 
 | Page | What you will find |
 |------|--------------------|
-| [Why governance matters](https://github.com/sibyllai/khoregos/wiki/Why-governance-matters) | The case for structured oversight in the age of AI coding. Start here if you need to understand the problem. |
-| [Getting started](https://github.com/sibyllai/khoregos/wiki/Getting-started) | Install, initialize, and run your first governed session in under five minutes. |
-| [Architecture](https://github.com/sibyllai/khoregos/wiki/Architecture) | System design, integration strategy, and how Khoregos connects to Claude Code without patching it. |
-| [CLI reference](https://github.com/sibyllai/khoregos/wiki/CLI-reference) | Every command, subcommand, flag, and output format. |
-| [Configuration](https://github.com/sibyllai/khoregos/wiki/Configuration) | Complete `k6s.yaml` reference with annotated examples for boundaries, gates, and observability. |
-| [Session management](https://github.com/sibyllai/khoregos/wiki/Session-management) | Starting, stopping, resuming, and inspecting governed agent sessions. |
-| [Audit trail](https://github.com/sibyllai/khoregos/wiki/Audit-trail) | How the append-only, HMAC-signed audit log works, and how to query, export, and verify it. |
-| [Boundaries and enforcement](https://github.com/sibyllai/khoregos/wiki/Boundaries-and-enforcement) | Per-agent file access rules, advisory and strict modes, and violation tracking. |
-| [MCP integration](https://github.com/sibyllai/khoregos/wiki/MCP-integration) | The governance tools and resources exposed to agents through the Model Context Protocol. |
-| [Hooks and agent tracking](https://github.com/sibyllai/khoregos/wiki/Hooks-and-agent-tracking) | How Claude Code lifecycle hooks feed the audit trail and correlate agent identity. |
-| [Observability](https://github.com/sibyllai/khoregos/wiki/Observability) | OpenTelemetry traces, Prometheus metrics, and webhook event dispatch. |
-| [Security](https://github.com/sibyllai/khoregos/wiki/Security) | HMAC chain integrity, file permissions, input validation, and secrets handling. |
-| [Roadmap](https://github.com/sibyllai/khoregos/wiki/Roadmap) | Upcoming phases: strict enforcement, plugins, compliance reporting, and enterprise features. |
+| [Why governance matters](Why-governance-matters.md) | The case for structured oversight in the age of AI coding. Start here if you need to understand the problem. |
+| [Getting started](Getting-started.md) | Install, initialize, and run your first governed session in under five minutes. |
+| [Architecture](Architecture.md) | System design, integration strategy, and how Khoregos connects to Claude Code without patching it. |
+| [CLI reference](CLI-reference.md) | Every command, subcommand, flag, and output format. |
+| [Configuration](Configuration.md) | Complete `k6s.yaml` reference with annotated examples for boundaries, gates, and observability. |
+| [Audit trail](Audit-trail.md) | How the append-only, HMAC-signed audit log works, and how to query, export, and verify it. |
+| [Boundaries and enforcement](Boundaries-and-enforcement.md) | Per-agent file access rules, advisory and strict modes, and violation tracking. |
+| [Session management](Session-management.md) | Starting, stopping, resuming, and inspecting governed agent sessions. |
+| [MCP integration](MCP-integration.md) | The governance tools and resources exposed to agents through the Model Context Protocol. |
+| [Hooks and agent tracking](Hooks-and-agent-tracking.md) | How Claude Code lifecycle hooks feed the audit trail and correlate agent identity. |
+| [Plugins](Plugins.md) | Writing and registering governance plugins with lifecycle and event hooks. |
+| [Observability](Observability.md) | OpenTelemetry traces, Prometheus metrics, and webhook event dispatch. |
+| [Security](Security.md) | HMAC chain integrity, file permissions, input validation, and secrets handling. |
+| [Roadmap](Roadmap.md) | Upcoming phases: compliance reporting and enterprise features. |
 
 ---
 
 ## Version
 
-This wiki documents Khoregos **v0.5.0**.
+This wiki documents Khoregos **v0.7.0**.
 
 - **Runtime**: Node.js 18+.
 - **Language**: TypeScript (strict mode, ESM).
