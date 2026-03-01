@@ -251,6 +251,58 @@ Both `k6s team start` and `k6s team resume` verify that the project is inside a 
 
 ---
 
+## Plugin security model
+
+Plugins are loaded via dynamic `import()` and run in the same Node.js process as Khoregos. They are trusted code — there is no sandbox, no capability restriction, and no isolation boundary between a plugin and the host.
+
+### Trust model
+
+The operator who edits `k6s.yaml` is trusted. Agents are not. Plugins are operator-configured, so the trust decision is made by the person adding the plugin entry, not by the agent.
+
+### What plugins can access
+
+A loaded plugin has unrestricted access to:
+
+- **Filesystem.** Including `.khoregos/signing.key` and `.khoregos/k6s.db`.
+- **Environment variables.** Including any secrets stored in `process.env` (e.g., `$K6S_WEBHOOK_SECRET`).
+- **Network.** Outbound HTTP, WebSocket, or any other protocol.
+- **Khoregos internals.** A plugin can `import` from Khoregos source and call `setPluginManager(null)`, `setWebhookDispatcher(null)`, or access the database directly.
+- **Child processes.** A plugin can spawn arbitrary commands via `child_process`.
+
+This is the standard trust model for in-process Node.js plugin systems and matches VS Code, ESLint, and Prettier.
+
+### Agent-writable plugin paths
+
+The most significant plugin security risk is an agent overwriting a plugin file. If a plugin is loaded from a relative path:
+
+```yaml
+plugins:
+  - name: "my-plugin"
+    module: "./plugins/governance.mjs"
+```
+
+...and the `./plugins/` directory is not in `forbidden_paths`, an agent could replace `governance.mjs` with arbitrary code. On the next `team start`, Khoregos would load and execute it.
+
+**Mitigation:** Add plugin module paths to `forbidden_paths` for all agents:
+
+```yaml
+boundaries:
+  - pattern: "*"
+    forbidden_paths:
+      - "plugins/**"
+      - ".env*"
+```
+
+### Audit data exposure
+
+Plugins receive full `AuditEvent` objects via `onAuditEvent`, which may include tool outputs (truncated to 2,000 characters), file paths, and boundary violation content previews. A malicious or misconfigured plugin could log or exfiltrate this data. Only install plugins whose source you have reviewed.
+
+### Lifecycle hook availability
+
+A plugin that returns a promise from `onSessionStart` or `onSessionStop` that never resolves will hang `team start` or `team stop` indefinitely. Event hooks (`onAuditEvent`, etc.) are fire-and-forget and cannot block the host, but lifecycle hooks are awaited. Only use trusted plugins, and prefer simple synchronous logic in lifecycle hooks where possible.
+
+---
+
 ## Security checklist for contributors
 
 When adding new features to Khoregos:
@@ -262,3 +314,4 @@ When adding new features to Khoregos:
 - [ ] Secrets are never logged, stored in audit events, or included in config snapshots.
 - [ ] New audit event paths load the signing key and call `logger.start()` for HMAC chain continuity.
 - [ ] Agent-submitted event types do not overlap with system event types.
+- [ ] Plugin module paths documented as needing `forbidden_paths` protection.
