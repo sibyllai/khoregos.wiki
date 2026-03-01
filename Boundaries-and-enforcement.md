@@ -147,6 +147,35 @@ Each violation record contains:
 
 ---
 
+## Resource limits
+
+Boundaries can also enforce per-agent resource limits. The `max_tool_calls_per_session` field sets an upper bound on how many tool calls an agent matching this boundary rule may make during a single session.
+
+```yaml
+boundaries:
+  - pattern: "*"
+    forbidden_paths: [".env*"]
+    enforcement: advisory
+    max_tool_calls_per_session: 200
+```
+
+### How it works
+
+1. Every `post-tool-use` hook invocation increments the agent's `tool_call_count` in the database (atomic SQL increment).
+2. When the count first exceeds the configured limit, a `boundary_violation` event is logged with `limit_type: "tool_calls"` and severity `warning`. This event is logged only once (on the first exceedance) to avoid audit trail spam.
+3. After the limit is exceeded, MCP tool responses append a `RESOURCE_LIMIT_WARNING` message advising the agent to reduce scope or end its session.
+4. Enforcement is advisory: the agent can still operate. The warning gives the agent an opportunity to wrap up gracefully.
+
+### When to use resource limits
+
+- **Cost control.** Limit runaway agents that make hundreds of tool calls without meaningful progress.
+- **Scope enforcement.** Encourage agents to stay focused on their assigned task rather than exploring the entire codebase.
+- **Session hygiene.** Catch infinite loops or recursive agent behavior early.
+
+The count resets automatically with each new session since agent records are session-scoped.
+
+---
+
 ## Configuration examples
 
 ### Microservices project
