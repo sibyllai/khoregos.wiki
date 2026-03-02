@@ -1,4 +1,4 @@
-Khoregos is governance infrastructure. If the governance layer itself is compromised, everything it protects is compromised. Security is not a feature of Khoregos but a prerequisite.
+Khoregos is governance infrastructure. If the governance layer itself is compromised, everything it protects is compromised. Security is not a feature of Khoregos -- it is a prerequisite.
 
 ---
 
@@ -300,6 +300,39 @@ Plugins receive full `AuditEvent` objects via `onAuditEvent`, which may include 
 ### Lifecycle hook availability
 
 A plugin that returns a promise from `onSessionStart` or `onSessionStop` that never resolves will hang `team start` or `team stop` indefinitely. Event hooks (`onAuditEvent`, etc.) are fire-and-forget and cannot block the host, but lifecycle hooks are awaited. Only use trusted plugins, and prefer simple synchronous logic in lifecycle hooks where possible.
+
+---
+
+## External timestamping
+
+RFC 3161 timestamp anchors provide non-repudiation for the audit chain. The `k6s audit timestamp` command hashes the latest HMAC chain value and submits it to a configurable timestamp authority.
+
+### Verification modes
+
+- **Simplified verification (default).** Checks that the chain hash bytes appear in the TSA response ASN.1 envelope. This is a heuristic, not a cryptographic proof.
+- **Strict verification (`strict_verify: true`).** Delegates to `openssl ts -verify` for full CMS signature validation against the TSA's certificate chain. Requires OpenSSL on PATH.
+
+### Certificate management
+
+When strict verification is enabled, Khoregos resolves CA and TSA certificates in this order:
+
+1. Explicit paths from `ca_cert_file` and `tsa_cert_file` in config.
+2. Auto-download from the TSA authority origin (tries `/files/cacert.pem`, `/cacert.pem`, `/files/tsa.crt`, `/tsa.crt`).
+3. Downloaded certificates are cached under `.khoregos/timestamp-certs/<host>/` and validated as PEM before caching.
+
+If no CA certificate can be resolved, strict verification fails with a user-facing error.
+
+### Automatic periodic anchoring
+
+When `interval_events` is set to a positive integer N, the audit logger creates a timestamp anchor every N events during normal operation. This uses a synchronous code path (via `curl`) to avoid blocking the audit logger's synchronous `log()` method. Automatic anchoring is best-effort — failures are silently caught and do not block audit logging.
+
+---
+
+## Data classification
+
+File-level classification tags (`public`, `internal`, `confidential`, `restricted`) are resolved at the `post-tool-use` hook using picomatch patterns configured in `k6s.yaml`. The highest classification among affected files is attached to the `tool_use` audit event details.
+
+Classification is a metadata tagging mechanism, not an access control mechanism. It does not block operations. Its purpose is to enable compliance reporting and audit filtering by sensitivity level.
 
 ---
 
