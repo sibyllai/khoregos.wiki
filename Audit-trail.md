@@ -210,10 +210,12 @@ k6s audit report --session latest --output report.md
 
 The report includes:
 
-- **Session summary.** Operator, hostname, git branch and SHA, duration, trace ID, and k6s version.
+- **Session summary.** Operator, hostname, git branch and SHA, duration, trace ID, and k6s version. The session objective is included in the `session_start` event action text.
+- **Compliance mapping** (when `--standard soc2` or `--standard iso27001` is specified). Maps observed events to SOC 2 Trust Services Criteria or ISO 27001 Annex A controls, with counts and evidence. Unmapped event types are listed for transparency.
 - **Agents.** Names, roles, states, and spawn times.
 - **Audit chain integrity.** Result of an HMAC chain verification (valid/invalid, events checked, errors).
 - **Event timeline.** Full chronological table of all audit events with agent, severity, and type.
+- **Data classification summary** (when classifications are configured). Event counts and unique files per classification level, with per-level file listings.
 - **Files modified.** Deduplicated, sorted list of all file paths affected during the session.
 - **Sensitive file annotations.** Gate-triggered events requiring human review.
 - **Boundary violations.** Table of path violations with agent, type, and enforcement action.
@@ -225,13 +227,20 @@ Table cell values are escaped to prevent Markdown injection from stored data (pi
 
 ## Retention and pruning
 
-Audit events are retained according to the `session.audit_retention_days` setting in `k6s.yaml` (default: 365 days).
+Audit events and completed sessions are retained according to separate settings in `k6s.yaml`:
 
-- **Automatic pruning** runs on every `k6s team start`. Events older than the retention window are deleted.
-- **Manual pruning** via `k6s audit prune`.
-- **Dry run** via `k6s audit prune --dry-run` to see what would be deleted.
+- `session.audit_retention_days` (default: 365) controls how long audit events are kept.
+- `session.session_retention_days` (default: 365) controls how long completed sessions and their associated records are kept.
 
-Pruning deletes events and orphaned session records. It does not break the HMAC chain for remaining events because each session has its own chain rooted in its genesis value.
+**Automatic pruning** runs on every `k6s team start`. Both events and sessions older than their respective retention windows are deleted. When records are pruned, a `system` audit event is logged with the counts.
+
+**Manual pruning** via `k6s audit prune`. With no flags, both events and sessions are pruned using retention settings. Use `--before <date>` to prune only events, or `--sessions-before <date>` to prune only sessions.
+
+**Dry run** via `k6s audit prune --dry-run` to see what would be deleted.
+
+Session pruning cascade-deletes all associated records (audit events, agents, boundary violations, file locks, context entries) in a single transaction. Active sessions are never pruned regardless of age.
+
+Pruning does not break the HMAC chain for remaining events because each session has its own chain rooted in its genesis value.
 
 ---
 
