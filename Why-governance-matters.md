@@ -1,6 +1,6 @@
 ## The verification bottleneck
 
-In February 2026, Catalini, Hui, and Sadeghi published "Some Simple Economics of AGI," a paper that reframes the entire AI transition around a single constraint: **human verification bandwidth** — the capacity to validate, audit, and take responsibility for what autonomous agents produce.
+In February 2026, Catalini, Hui, and Sadeghi published _[Some Simple Economics of AGI](https://arxiv.org/abs/2602.20946)_, a paper that reframes the entire AI transition around a single constraint: **human verification bandwidth** — the capacity to validate, audit, and take responsibility for what autonomous agents produce.
 
 Their argument is structural. As AI drives the cost of execution toward zero, two cost curves collide: the **Cost to Automate** (declining exponentially with compute) and the **Cost to Verify** (bounded by human cognition and feedback latency). The gap between what agents can do and what humans can meaningfully oversee — what the authors call the **Measurability Gap** — is widening. And it will keep widening.
 
