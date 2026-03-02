@@ -189,7 +189,10 @@ k6s audit prune
 | Flag | Description |
 |------|-------------|
 | `--dry-run` | Show what would be deleted without deleting. |
-| `--before <date>` | Override the retention period with a specific cutoff date. |
+| `--before <date>` | Override the audit event retention period with a specific cutoff date. When used alone, only events are pruned. |
+| `--sessions-before <date>` | Delete completed sessions with `ended_at` before this date. When used alone, only sessions are pruned. |
+
+When no explicit date flags are provided, both events and sessions are pruned using their respective retention settings (`audit_retention_days` and `session_retention_days`).
 
 ### `k6s audit report`
 
@@ -205,9 +208,35 @@ k6s audit report --session latest --output report.md
 | Flag | Description |
 |------|-------------|
 | `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
+| `--standard <name>` | Report standard: `generic` (default), `soc2`, or `iso27001`. |
 | `--output <file>` | Write to a file instead of stdout. |
 
 Produces a Markdown document with session summary, agents, HMAC chain verification, event timeline, files modified, gate annotations, boundary violations, and event breakdowns by type and severity.
+
+When `--standard soc2` or `--standard iso27001` is specified, the report includes a compliance mapping section that maps observed audit events to the relevant standard's control codes (SOC 2 Trust Services Criteria or ISO 27001 Annex A controls). Unmapped event types are listed for transparency.
+
+When data classifications are configured, the report includes a data classification summary showing event counts and unique files per classification level.
+
+### `k6s audit timestamp`
+
+Create an RFC 3161 timestamp anchor for the latest signed audit chain state.
+
+```bash
+k6s audit timestamp --session latest
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
+
+When `observability.timestamping.strict_verify` is enabled, Khoregos performs OpenSSL-backed strict verification and requires a CA certificate trust file.
+
+- Khoregos uses configured `ca_cert_file` and `tsa_cert_file` values first when those files exist.
+- If strict mode files are missing, Khoregos attempts authority-based certificate download from the `authority_url` origin and caches certificates under `.khoregos/timestamp-certs/<authority-host>/`.
+- Strict verification fails with a user-facing error when no CA certificate can be resolved.
+- For timestamping field reference and strict mode details, see `Configuration.md` under `observability.timestamping`.
 
 ### `k6s audit verify`
 
@@ -229,6 +258,36 @@ Walks every event in sequence order and confirms that each HMAC matches the expe
 - **Missing HMACs:** Events without a signature.
 - **Mismatches:** Events where the computed HMAC does not match the stored one.
 - **Valid:** Total number of correctly chained events.
+
+---
+
+## Compliance commands
+
+### `k6s compliance checkpoint`
+
+Generate a point-in-time compliance attestation for a session.
+
+```bash
+k6s compliance checkpoint --session latest
+k6s compliance checkpoint --session latest --output checkpoint.md
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
+| `--output <file>` | Write attestation to a file instead of stdout. |
+
+Produces a Markdown document summarizing:
+
+- **Audit chain integrity.** HMAC chain verification status (valid/invalid, events checked, errors).
+- **Boundary compliance.** Total violations, reverted count (strict enforcement), and unresolved count.
+- **Sensitive file annotations.** Total gate events and observed event types.
+- **Session summary.** Agent count, total event count, and session duration.
+- **Attestation statement.** A timestamped provenance statement for compliance records.
+
+Each checkpoint also logs a `system` audit event recording the checkpoint results, creating an audit trail of the auditing itself.
 
 ---
 
