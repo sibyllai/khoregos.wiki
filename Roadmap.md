@@ -1,8 +1,8 @@
-Khoregos is developed in phases, each delivering standalone value. Phases 1 through 4 are complete. This page describes the current state and what comes next.
+Khoregos is developed in phases, each delivering standalone value. Phases 1 through 5 are complete. This page describes the current state and what comes next.
 
 ---
 
-## Current state (v0.7.0)
+## Current state (v0.8.0)
 
 | Capability | Phase | Status |
 |------------|-------|--------|
@@ -30,53 +30,12 @@ Khoregos is developed in phases, each delivering standalone value. Phases 1 thro
 | Symlink exfiltration and path traversal hardening. | 4 | Complete. |
 | Plugin architecture (ESM module extensibility). | 4 | Complete. |
 | Security hardening (SQL injection, input validation, permissions). | 1-4 | Complete. |
-
----
-
-## Phase 5: Compliance readiness
-
-**Goal:** Provide out-of-the-box compliance tooling for common enterprise requirements.
-
-### Audit report templates
-
-Extend `k6s audit report` with `--standard <name>`:
-
-- `soc2`: Maps audit events to SOC 2 Trust Services Criteria.
-- `iso27001`: Maps to ISO 27001 Annex A controls.
-- `generic`: Default format.
-
-These are Markdown templates populated with audit data. Low effort, high perceived value for compliance teams.
-
-### Automated retention enforcement
-
-Extend audit pruning to run automatically on a configurable schedule. Add separate `session_retention_days` alongside `audit_retention_days`. Log a system event when pruning occurs.
-
-Relevant for GDPR Article 5(1)(e) storage limitation requirements.
-
-### Session objective in audit trail
-
-The session objective (e.g., "Implement user auth with OAuth2") should appear as the first audit event's action text. Currently stored in the sessions table but not in the event stream.
-
-Required for EU AI Act Article 12 (record-keeping of AI system activities and their purposes).
-
-### External timestamping
-
-Optionally submit audit chain anchors (hash of the last N events) to an external timestamping authority (RFC 3161):
-
-- Provides non-repudiation: proof that the audit trail existed at a certain time.
-- Only needed for regulated industries (finance, healthcare, legal).
-- Off by default.
-
-### Data classification tagging
-
-Allow files and directories to be tagged with classification levels in `k6s.yaml`: `public`, `internal`, `confidential`, `restricted`.
-
-- Audit events inherit the classification of the files they affect.
-- Gate rules can reference classification: "require review for any write to `restricted` files."
-
-### Compliance checkpoint events
-
-A `k6s compliance checkpoint` command that generates a point-in-time attestation: audit chain intact, gates resolved, no unreviewed violations. Useful for periodic compliance review.
+| SOC 2 and ISO 27001 compliance report templates. | 5 | Complete. |
+| Automated session and audit retention enforcement. | 5 | Complete. |
+| Session objective in audit trail. | 5 | Complete. |
+| RFC 3161 external timestamping with strict OpenSSL verification. | 5 | Complete. |
+| Data classification tagging (`public`/`internal`/`confidential`/`restricted`). | 5 | Complete. |
+| Compliance checkpoint attestation (`k6s compliance checkpoint`). | 5 | Complete. |
 
 ---
 
@@ -131,16 +90,16 @@ For the dashboard and API:
 
 ## Compliance coverage
 
-| Compliance area | Delivered (v0.7.0) | Phase 5 | Phase 6 |
-|-----------------|--------------------|---------|---------|
-| Change management. | Audit reports, strict enforcement, plugin hooks. | Standards-mapped reports. | Role-based approvals. |
-| Supply chain security. | Dependency tracking. | — | Multi-project visibility. |
-| Audit integrity. | HMAC chain, verification. | External timestamping. | — |
-| Data classification. | — | Classification tags. | — |
-| Access control. | Agent boundaries, resource limits. | — | RBAC, SSO. |
-| Compliance reporting. | Audit report generation. | SOC 2 / ISO 27001 templates. | — |
-| Data retention. | Manual pruning with retention policy. | Automated enforcement. | — |
-| Extensibility. | Plugin system, webhooks. | Compliance plugins. | PostgreSQL backend. |
+| Compliance area | Delivered | Phase 6 |
+|-----------------|-----------|---------|
+| Change management. | Audit reports, strict enforcement, plugin hooks, SOC 2 and ISO 27001 templates. | Role-based approvals. |
+| Supply chain security. | Dependency tracking. | Multi-project visibility. |
+| Audit integrity. | HMAC chain, verification, RFC 3161 external timestamping. | — |
+| Data classification. | File-level classification tags with audit event tagging. | — |
+| Access control. | Agent boundaries, resource limits. | RBAC, SSO. |
+| Compliance reporting. | Audit reports, compliance mapping templates, compliance checkpoint attestation. | — |
+| Data retention. | Automated retention enforcement for events and sessions. | — |
+| Extensibility. | Plugin system, webhooks. | PostgreSQL backend. |
 
 ---
 
@@ -149,8 +108,5 @@ For the dashboard and API:
 These are conscious non-goals:
 
 - **Custom orchestration.** Native Agent Teams handles multi-agent coordination. Khoregos does not replace it.
-- **Multi-LLM support.** Khoregos is Claude Code-specific. This is a feature, not a limitation.
-- **Visual agent builder.** No drag-and-drop. CLI-first for power users.
-- **Real-time collaboration.** Not Google Docs for agents. One session at a time per project (multi-developer support adds awareness, not real-time shared editing).
-- **Automated code review.** That is a different product category.
+- **Multi-LLM support.** Khoregos is Claude Code-specific. This is a feature for now, not a limitation.
 - **Cost/token tracking.** Removed as a core feature. Anthropic's dashboard is the authoritative source for API billing. Session-level attribution provides sufficient visibility for governance purposes.
