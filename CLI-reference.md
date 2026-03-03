@@ -4,6 +4,28 @@ The `k6s` command is the primary interface for human operators. All governance o
 
 ## Top-level commands
 
+### JSON output and exit codes
+
+Khoregos supports a global `--json` flag for structured commands:
+
+```bash
+k6s --json status
+k6s --json team status
+k6s --json session list
+k6s --json audit show
+```
+
+When `--json` is active:
+
+- Success payloads are written to stdout as parseable JSON.
+- Errors are written to stderr as `{ "error": "...", "code": "..." }`.
+- Formatting output (tables, colors, prose) is suppressed.
+
+For pipeline gating, `--exit-code` is supported on:
+
+- `k6s audit verify`.
+- `k6s compliance checkpoint`.
+
 ### `k6s init`
 
 Initialize governance in the current project directory.
@@ -28,6 +50,7 @@ Show the current governance status for the project.
 
 ```bash
 k6s status
+k6s --json status
 ```
 
 Displays whether a session is active, the session ID, objective, and daemon state.
@@ -109,6 +132,7 @@ Show the status of the currently active session.
 
 ```bash
 k6s team status
+k6s --json team status
 ```
 
 ### `k6s team history`
@@ -117,6 +141,7 @@ List past sessions.
 
 ```bash
 k6s team history
+k6s --json team history
 ```
 
 ---
@@ -131,6 +156,7 @@ Display audit events.
 
 ```bash
 k6s audit show
+k6s --json audit show --severity critical
 ```
 
 **Filters:**
@@ -203,6 +229,7 @@ Generate a structured Markdown report for a session.
 ```bash
 k6s audit report --session latest
 k6s audit report --session latest --output report.md
+k6s --json audit report --session latest
 ```
 
 **Options:**
@@ -212,6 +239,7 @@ k6s audit report --session latest --output report.md
 | `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
 | `--standard <name>` | Report standard: `generic` (default), `soc2`, or `iso27001`. |
 | `--output <file>` | Write to a file instead of stdout. |
+| `--json` | Emit a structured JSON report instead of Markdown. |
 
 Produces a Markdown document with session summary, agents, HMAC chain verification, event timeline, files modified, gate annotations, boundary violations, and event breakdowns by type and severity.
 
@@ -278,6 +306,7 @@ Generate a point-in-time compliance attestation for a session.
 ```bash
 k6s compliance checkpoint --session latest
 k6s compliance checkpoint --session latest --output checkpoint.md
+k6s --json compliance checkpoint --session latest --exit-code
 ```
 
 **Options:**
@@ -286,6 +315,8 @@ k6s compliance checkpoint --session latest --output checkpoint.md
 |------|-------------|
 | `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
 | `--output <file>` | Write attestation to a file instead of stdout. |
+| `--json` | Emit a structured JSON checkpoint payload. |
+| `--exit-code` | Exit with status 1 if chain is broken or unresolved violations exist. |
 
 Produces a Markdown document summarizing:
 
@@ -352,6 +383,7 @@ List all sessions.
 
 ```bash
 k6s session list
+k6s --json session list
 ```
 
 ### `k6s session show <session-id>`
@@ -360,6 +392,7 @@ Show detailed information for a session.
 
 ```bash
 k6s session show 01JABCDEF123456789
+k6s --json session show 01JABCDEF123456789
 ```
 
 Displays: objective, state, operator, hostname, git branch/SHA, start/end times, trace ID, and event counts.
@@ -370,6 +403,7 @@ Show the most recent session.
 
 ```bash
 k6s session latest
+k6s --json session latest
 ```
 
 ### `k6s session context <session-id>`
@@ -411,37 +445,3 @@ Start the telemetry daemon standalone (for debugging).
 ```bash
 k6s telemetry serve
 ```
-
----
-
-## MCP commands
-
-### `k6s mcp serve`
-
-Start the MCP server. This is normally invoked automatically by Claude Code, not by humans directly.
-
-```bash
-k6s mcp serve --project-root /path/to/project
-```
-
----
-
-## Hook commands (internal)
-
-These are invoked by Claude Code hooks, not by humans. Documented here for completeness.
-
-### `k6s hook post-tool-use`
-
-Handles the `PostToolUse` hook. Reads the hook payload from stdin, correlates agent identity, classifies severity, checks gate patterns, detects dependency changes in `package.json`, logs audit events, and triggers configured webhooks through the audit pipeline.
-
-### `k6s hook subagent-start`
-
-Handles the `SubagentStart` hook. Registers a new agent in the database and logs an `agent_spawn` event.
-
-### `k6s hook subagent-stop`
-
-Handles the `SubagentStop` hook. Marks the agent as completed and logs an `agent_complete` event.
-
-### `k6s hook session-stop`
-
-Handles the `Stop` hook. Marks the session as completed and removes the daemon state.
