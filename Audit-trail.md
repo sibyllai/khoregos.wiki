@@ -120,6 +120,15 @@ Audit chain verification for session 01JABCDEF123456789
   Result: CHAIN INTACT
 ```
 
+JSON verification output for CI:
+
+```bash
+k6s audit verify --json --exit-code
+k6s audit verify --from-export .governance/sessions/01JAB.../ --json --exit-code
+```
+
+When `--json` is active, verification emits a structured integrity summary (`result`, `gaps`, `missing_hmacs`, `mismatches`, `errors`) and exits with status `1` when `--exit-code` is provided and integrity fails.
+
 ---
 
 ## Querying the audit trail
@@ -132,6 +141,9 @@ k6s audit show --severity critical
 
 # Show warnings and above.
 k6s audit show --severity warning
+
+# Structured output for scripts.
+k6s audit show --severity critical --json
 ```
 
 ### By agent
@@ -185,6 +197,12 @@ k6s audit export --format json --output audit-report.json
 ```
 
 Produces a JSON array of all audit events with full details, suitable for ingestion into SIEM systems, data warehouses, or compliance review tools.
+
+For machine-readable event queries without writing a file:
+
+```bash
+k6s audit show --json --limit 200
+```
 
 ### CSV export
 
@@ -313,21 +331,3 @@ Reviewers can read `.governance/sessions/<id>/report.md` directly in the PR diff
 
 ```bash
 k6s audit verify --from-export .governance/sessions/01JAB.../ --exit-code
-```
-
-### Cost attribution
-
-Use agent-specific filtering to understand which agents were most active:
-
-```bash
-k6s audit show --agent frontend-dev --type tool_use
-```
-
-### Dependency change review
-
-After a session, review what packages were added or updated:
-
-```bash
-k6s audit show --type dependency_added
-k6s audit show --type dependency_updated
-```
