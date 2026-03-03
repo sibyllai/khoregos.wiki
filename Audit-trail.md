@@ -244,6 +244,44 @@ Pruning does not break the HMAC chain for remaining events because each session 
 
 ---
 
+## Git export
+
+The audit trail lives in SQLite at runtime, but `k6s export` extracts a session's governance data into structured, diffable files that can be committed to the repository alongside the code they govern.
+
+```bash
+k6s export --session latest --format git --output .governance/
+```
+
+This creates `session.json`, `audit-trail.json`, `agents.json`, `violations.json`, `context.json`, `config-snapshot.yaml`, and `report.md` under `.governance/sessions/<session-id>/`. A top-level `README.md` indexes all exported sessions.
+
+### Why export
+
+- **Collaboration.** Governance data from one developer's sessions is invisible to others when it lives only in a local SQLite file. Committed exports make it visible in git diffs and PR reviews.
+- **Archival.** Governance records travel with the code. When the repository is archived, the governance evidence is preserved.
+- **CI verification.** Exported data can be verified in CI without the local database. See below.
+
+### `.governance/` vs `.khoregos/`
+
+- `.governance/` is the exported record. Commit it to the repository.
+- `.khoregos/` is the live runtime state (SQLite database, signing key, daemon state). Keep it in `.gitignore`. The signing key should never be committed — it is a secret.
+
+### Verifying from exported data
+
+Attested verification reads the pre-computed chain integrity from `session.json`. No signing key required:
+
+```bash
+k6s audit verify --from-export .governance/sessions/01JAB.../ --exit-code
+```
+
+Strict verification re-computes the full HMAC chain from the raw events. Requires the signing key as a CI secret:
+
+```bash
+k6s audit verify --from-export .governance/sessions/01JAB.../ --strict --exit-code
+# Key provided via K6S_SIGNING_KEY environment variable or --signing-key <path>.
+```
+
+---
+
 ## Use cases
 
 ### Post-incident investigation
@@ -264,11 +302,17 @@ k6s audit export --format json --output q1-2026-audit.json
 
 ### PR review augmentation
 
-Before merging a PR that was developed with AI agents, verify the audit chain and review what the agents did:
+Before merging a PR that was developed with AI agents, export the governance record and commit it:
 
 ```bash
-k6s audit verify --session latest
-k6s audit show --session latest --severity warning
+k6s export --session latest --format git --output .governance/
+git add .governance/
+```
+
+Reviewers can read `.governance/sessions/<id>/report.md` directly in the PR diff. CI can verify the chain from the export:
+
+```bash
+k6s audit verify --from-export .governance/sessions/01JAB.../ --exit-code
 ```
 
 ### Cost attribution
