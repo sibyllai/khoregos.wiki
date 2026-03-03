@@ -21,7 +21,7 @@ AI coding agents can ship code faster than any team in history. Khoregos exists 
 | [Plugins](Plugins.md) | Writing and registering governance plugins with lifecycle and event hooks. |
 | [Observability](Observability.md) | OpenTelemetry traces, Prometheus metrics, and webhook event dispatch. |
 | [Security](Security.md) | HMAC chain integrity, file permissions, input validation, and secrets handling. |
-| [Roadmap](Roadmap.md) | Upcoming phases: plugin packaging, CI/CD integration, distribution. |
+| [Roadmap](Roadmap.md) | Upcoming phases: CI/CD integration, distribution, ecosystem. |
 
 ---
 
