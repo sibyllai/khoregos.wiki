@@ -1,4 +1,4 @@
-Khoregos is developed in phases, each delivering standalone value. Phases 1 through 5 are complete. This page describes the current state and what comes next.
+Khoregos is developed in phases, each delivering standalone value. Phases 1 through 6 are complete. This page describes the current state and what comes next.
 
 ---
 
@@ -36,77 +36,44 @@ Khoregos is developed in phases, each delivering standalone value. Phases 1 thro
 | RFC 3161 external timestamping with strict OpenSSL verification. | 5 | Complete. |
 | Data classification tagging (`public`/`internal`/`confidential`/`restricted`). | 5 | Complete. |
 | Compliance checkpoint attestation (`k6s compliance checkpoint`). | 5 | Complete. |
+| Claude Code plugin packaging (hooks, MCP, skill, slash commands). | 6 | Complete. |
+| Marketplace manifest and plugin detection in `k6s init`. | 6 | Complete. |
+| Conditional registration (skip hooks/MCP when plugin manages them). | 6 | Complete. |
+| Plugin version sync automation (`npm version` lifecycle). | 6 | Complete. |
 
 ---
 
-## Phase 6: Enterprise foundations
+## Phase 7: CI/CD integration and developer experience
 
-**Goal:** Multi-developer support, centralized management, and access control.
+**Goal:** Make Khoregos output machine-readable for pipelines, exportable for collaboration, and fast to configure for common use cases.
 
-### JSON output for CI/CD
+- `--json` flag on all CLI commands that produce human-readable output.
+- `--exit-code` flag on `audit verify` and `compliance checkpoint` for pipeline gating.
+- `k6s export --session <id> --format git --output <dir>` for committing governance data alongside code.
+- `k6s init --preset <name>` with built-in templates: `minimal`, `security-strict`, `compliance-soc2`, `compliance-iso27001`, `monorepo`, `microservices`.
+- GitHub Actions and GitLab CI templates in `examples/ci/`.
 
-`--json` flag on all CLI commands for machine-readable output. Enables:
+---
 
-- CI/CD pipelines querying governance state before merge.
-- `k6s audit verify --exit-code` returning non-zero if the chain is broken.
+## Phase 8: Distribution and ecosystem integration
 
-### Git export of governance state
+**Goal:** Reduce installation friction to zero and integrate Khoregos into the security tooling ecosystem teams already use.
 
-`k6s export --session <id> --format git` exports audit trail, context, and config as structured files committable to git. The simplest possible multi-developer feature: share governance data via the same repository.
-
-### Multi-developer session awareness
-
-- Track which developer (operator) owns which session.
-- `k6s session list` shows all sessions across developers.
-- Conflict detection when two developers start sessions on the same project.
-- Git-merge-safe state: `.khoregos/` contents designed to avoid merge conflicts.
-
-### PostgreSQL backend
-
-Abstract the storage layer behind an interface:
-
-- Add a PostgreSQL adapter for centralized, queryable governance data.
-- Config: `storage.backend: sqlite | postgresql`.
-- Migration tooling: `k6s admin migrate --from sqlite --to postgresql`.
-
-### RBAC for gate approvals
-
-Role-based access control for governance operations:
-
-- Roles: `admin` (all permissions), `operator` (approve gates, view audit), `viewer` (read-only).
-- Gate rules can specify `required_approver_role: admin`.
-- Local implementation: roles mapped to OS usernames.
-- Enterprise: roles mapped to SSO groups.
-
-### SSO integration (OIDC)
-
-For the dashboard and API:
-
-- Authenticate via OIDC provider.
-- Map OIDC groups to Khoregos roles.
-- Session tokens stored in `.khoregos/auth/` (gitignored).
+- **npm global package publishing.** Publish `@sibyllai/khoregos` to npm with automated releases via GitHub Actions.
+- **PR/MR integration templates.** GitHub Actions and GitLab CI workflows that verify audit chains, run compliance checkpoints, and attach governance reports to PRs/MRs.
+- **SAST webhook templates.** Documentation and example configurations for forwarding governance events to Checkmarx, Snyk, SonarQube, and Semgrep. Sample `k6s-plugin-checkmarx` plugin.
 
 ---
 
 ## Compliance coverage
 
-| Compliance area | Delivered | Phase 6 |
-|-----------------|-----------|---------|
-| Change management. | Audit reports, strict enforcement, plugin hooks, SOC 2 and ISO 27001 templates. | Role-based approvals. |
-| Supply chain security. | Dependency tracking. | Multi-project visibility. |
-| Audit integrity. | HMAC chain, verification, RFC 3161 external timestamping. | — |
-| Data classification. | File-level classification tags with audit event tagging. | — |
-| Access control. | Agent boundaries, resource limits. | RBAC, SSO. |
-| Compliance reporting. | Audit reports, compliance mapping templates, compliance checkpoint attestation. | — |
-| Data retention. | Automated retention enforcement for events and sessions. | — |
-| Extensibility. | Plugin system, webhooks. | PostgreSQL backend. |
-
----
-
-## What is intentionally excluded
-
-These are conscious non-goals:
-
-- **Custom orchestration.** Native Agent Teams handles multi-agent coordination. Khoregos does not replace it.
-- **Multi-LLM support.** Khoregos is Claude Code-specific. This is a feature for now, not a limitation.
-- **Cost/token tracking.** Removed as a core feature. Anthropic's dashboard is the authoritative source for API billing. Session-level attribution provides sufficient visibility for governance purposes.
+| Compliance area | Delivered | Phase 7 | Phase 8 |
+|-----------------|-----------|---------|---------|
+| Change management. | Audit reports, strict enforcement, plugin hooks, SOC 2 and ISO 27001 templates. | CI/CD gating via `--exit-code`. | PR/MR integration templates. |
+| Supply chain security. | Dependency tracking. | Git-exportable governance state. | SAST webhook templates. |
+| Audit integrity. | HMAC chain, verification, RFC 3161 external timestamping. | Machine-readable verification output. | — |
+| Data classification. | File-level classification tags with audit event tagging. | — | — |
+| Access control. | Agent boundaries, resource limits. | — | — |
+| Compliance reporting. | Audit reports, compliance mapping templates, compliance checkpoint attestation. | JSON output for SIEM ingestion. | — |
+| Data retention. | Automated retention enforcement for events and sessions. | — | — |
+| Extensibility. | Plugin system, webhooks. | Configuration presets. | npm global distribution. |
