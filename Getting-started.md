@@ -8,10 +8,23 @@ This guide takes you from zero to a governed Claude Code session in under five m
 
 ## 1. Install Khoregos
 
+### Option A: Claude Code plugin (recommended)
+
+Inside a Claude Code session, run:
+
+```text
+/plugin marketplace add sibyllai/khoregos
+/plugin install khoregos@sibyllai
+```
+
+This registers hooks, MCP server, a governance skill, and slash commands (`/k6s-start`, `/k6s-status`, `/k6s-audit`, `/k6s-stop`) automatically. The `k6s` CLI must still be on your PATH for hooks and the MCP server to work.
+
+### Option B: CLI only
+
 Clone the repository and link the CLI globally:
 
 ```bash
-git clone https://github.com/sibyll-ai/khoregos.git
+git clone https://github.com/sibyllai/khoregos.git
 cd khoregos/khoregos
 npm install
 npm run build
@@ -41,8 +54,8 @@ This creates:
 |------|---------|
 | `k6s.yaml` | Governance configuration. Boundaries, gates, observability settings. |
 | `.khoregos/` | Runtime directory. Contains `k6s.db` (SQLite database) and `signing.key` (HMAC key). |
-| `.claude/settings.json` | Registers the Khoregos MCP server so agents can use governance tools. |
-| `.mcp.json` | Alternative MCP registration for newer Claude Code versions. |
+
+If the Claude Code plugin is detected, `k6s init` confirms it and skips registration prompts. If the plugin is not detected, `k6s init` prints the commands to install it.
 
 The default configuration includes:
 
@@ -60,8 +73,8 @@ This:
 
 1. Creates a **session record** in the SQLite database with your operator identity, hostname, git branch, and commit SHA.
 2. Generates an **HMAC signing key** (if not already present) for audit trail integrity.
-3. Injects **governance instructions** into `.claude/CLAUDE.md` so agents know to use Khoregos MCP tools.
-4. Registers **Claude Code hooks** (`post-tool-use`, `subagent-start`, `subagent-stop`, `session-stop`) in `.claude/settings.json`.
+3. Injects **session-specific governance context** into `.claude/CLAUDE.md` (objective, boundaries, trace ID, resume context).
+4. If the Claude Code plugin is **not** installed, registers hooks and MCP server in `.claude/settings.json`. If the plugin **is** installed, skips this step (the plugin handles it).
 5. Logs a `session_start` audit event.
 
 Now run Claude Code as you normally would:
