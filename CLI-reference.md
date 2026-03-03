@@ -246,20 +246,26 @@ Verify the HMAC chain integrity of the audit trail.
 
 ```bash
 k6s audit verify
+k6s audit verify --from-export .governance/sessions/01JAB.../ --json --exit-code
+k6s audit verify --from-export .governance/sessions/01JAB.../ --strict --signing-key key.hex
 ```
 
 **Options:**
 
 | Flag | Description |
 |------|-------------|
-| `--session <id>` | Verify only a specific session's chain. |
+| `--session <id>` | Verify only a specific session's chain. Defaults to `latest`. |
+| `--from-export <dir>` | Verify from an exported session directory instead of the SQLite database. Reads `session.json` and `audit-trail.json`. |
+| `--strict` | Re-verify the HMAC chain from raw exported events. Requires a signing key. |
+| `--signing-key <path>` | Path to the hex-encoded signing key for strict verification. Also reads from the `K6S_SIGNING_KEY` environment variable. |
+| `--json` | Output verification result as JSON. |
+| `--exit-code` | Exit with status 1 when verification fails. Useful for scripting and CI gating. |
 
-Walks every event in sequence order and confirms that each HMAC matches the expected value based on the previous event's HMAC and the current event's content. Reports:
+**From SQLite (default):** walks every event in sequence order and confirms that each HMAC matches the expected value. Reports gaps, missing HMACs, mismatches, and valid counts.
 
-- **Gaps:** Missing sequence numbers.
-- **Missing HMACs:** Events without a signature.
-- **Mismatches:** Events where the computed HMAC does not match the stored one.
-- **Valid:** Total number of correctly chained events.
+**From export (attested):** reads the pre-computed `chain_integrity` field from `session.json`. No signing key required. This is the lightweight CI path.
+
+**From export (strict):** re-computes the full HMAC chain from the raw events in `audit-trail.json`. Requires the signing key via `--signing-key` or `K6S_SIGNING_KEY` (stored as a CI secret). This is the full-trust CI path.
 
 ---
 
@@ -290,6 +296,49 @@ Produces a Markdown document summarizing:
 - **Attestation statement.** A timestamped provenance statement for compliance records.
 
 Each checkpoint also logs a `system` audit event recording the checkpoint results, creating an audit trail of the auditing itself.
+
+---
+
+## Export commands
+
+### `k6s export`
+
+Export a session's governance data as structured files for git.
+
+```bash
+k6s export --format git --output .governance/
+k6s export --format git --session 01JABCDEF123 --output .governance/
+k6s export --format git --output .governance/ --json
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--format <fmt>` | Export format. Currently only `git`. Required. |
+| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
+| `--output <dir>` | Output directory. Created if it doesn't exist. Required. |
+| `--json` | Output export metadata as JSON instead of a human-readable summary. |
+
+**What it creates:**
+
+```
+.governance/
+├── README.md                        # Auto-generated index of exported sessions.
+└── sessions/
+    └── 01JABCDEF123/
+        ├── session.json             # Session metadata and chain integrity attestation.
+        ├── audit-trail.json         # Full HMAC-signed audit event log.
+        ├── agents.json              # Agent records for this session.
+        ├── violations.json          # Boundary violations.
+        ├── context.json             # Saved context entries.
+        ├── config-snapshot.yaml     # Sanitized k6s.yaml snapshot (secrets redacted).
+        └── report.md               # Pre-rendered audit report.
+```
+
+The top-level `README.md` is updated on each export with a new row in the session index table. Re-exporting the same session is idempotent — the README row is not duplicated.
+
+**Important:** `.governance/` should be committed to the repository. `.khoregos/` (runtime database and signing key) should remain in `.gitignore`. These are separate concerns: `.governance/` is the exported, shareable governance record; `.khoregos/` is the live runtime state.
 
 ---
 
