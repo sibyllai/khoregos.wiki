@@ -126,7 +126,18 @@ k6s audit verify
 
 This walks every event in the chain and confirms that each HMAC matches the expected value. Any gap, missing signature, or mismatch is reported.
 
-## 6. Stop or resume the session
+## 6. Export the governance record
+
+Export the session's governance data to files you can commit alongside your code:
+
+```bash
+k6s export --session latest --format git --output .governance/
+git add .governance/
+```
+
+This creates structured JSON files, a YAML config snapshot, and a pre-rendered report under `.governance/sessions/<session-id>/`. Reviewers can read the report directly in a PR diff, and CI can verify the audit chain from the export without the local database.
+
+## 7. Stop or resume the session
 
 ```bash
 # Stop the current session.
@@ -141,7 +152,7 @@ k6s team resume 01JABCDEF123456789
 
 When you resume, the previous session's context is injected into `CLAUDE.md` so agents have continuity.
 
-## 7. Browse session history
+## 8. Browse session history
 
 ```bash
 # List all past sessions.
