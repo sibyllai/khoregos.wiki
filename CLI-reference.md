@@ -10,13 +10,15 @@ Initialize governance in the current project directory.
 
 ```bash
 k6s init
+k6s init --force          # Overwrite existing configuration.
+k6s init --name my-app    # Set a custom project name.
 ```
 
 **What it does:**
 
 - Creates `k6s.yaml` with default configuration (boundaries, gates, observability stubs).
 - Creates the `.khoregos/` directory with `k6s.db` (SQLite database) and `signing.key` (HMAC key).
-- Registers the Khoregos MCP server in `.claude/settings.json` and `.mcp.json`.
+- Detects whether the Khoregos Claude Code plugin is installed. If detected, confirms it. If not, prints the commands to install it (`/plugin marketplace add sibyllai/khoregos` and `/plugin install khoregos@sibyllai`).
 
 **Prerequisites:** The current directory should be a git repository for full functionality (git context capture, strict enforcement).
 
@@ -62,8 +64,8 @@ k6s team start "implement user authentication with OAuth2"
 
 1. Creates a session record with operator identity (`$USER`), hostname, git branch, git SHA, and a unique trace ID.
 2. Snapshots and sanitizes the current `k6s.yaml` configuration.
-3. Injects governance rules into `.claude/CLAUDE.md`.
-4. Registers MCP server and Claude Code hooks.
+3. Injects session-specific governance context into `.claude/CLAUDE.md` (objective, boundaries, trace ID).
+4. If the Claude Code plugin is not installed, registers MCP server and hooks. If installed, skips this step.
 5. Creates an atomic daemon state file (`.khoregos/daemon.state`).
 6. Logs a `session_start` audit event.
 7. Initializes webhook dispatch when `observability.webhooks` is configured.
@@ -85,7 +87,7 @@ Stop the current session.
 k6s team stop
 ```
 
-Marks the session as completed, calls plugin `onSessionStop` hooks, removes the daemon state file, and logs a `session_complete` event.
+Marks the session as completed, calls plugin `onSessionStop` hooks, removes the daemon state file, and logs a `session_complete` event. If the Claude Code plugin is not installed, also unregisters hooks and MCP server from `.claude/settings.json`.
 
 ### `k6s team resume [session-id]`
 
