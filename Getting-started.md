@@ -98,6 +98,7 @@ While the session is running or after it completes:
 ```bash
 # Show all audit events for the current session.
 k6s audit show
+k6s audit show --json
 
 # Filter by severity.
 k6s audit show --severity critical
@@ -116,15 +117,26 @@ k6s audit export --format json
 k6s audit export --format csv
 ```
 
+For automation, every structured command also supports global JSON mode:
+
+```bash
+k6s --json status
+k6s --json team status
+k6s --json session list
+```
+
 ## 5. Verify audit integrity
 
 The audit trail is HMAC-signed with a hash chain. Verify it has not been tampered with:
 
 ```bash
 k6s audit verify
+k6s audit verify --json --exit-code
 ```
 
 This walks every event in the chain and confirms that each HMAC matches the expected value. Any gap, missing signature, or mismatch is reported.
+
+Use `--exit-code` to fail CI immediately when the chain is broken.
 
 ## 6. Export the governance record
 
@@ -150,6 +162,8 @@ k6s team resume
 k6s team resume 01JABCDEF123456789
 ```
 
+You can inspect resume targets in JSON with `k6s --json session list`.
+
 When you resume, the previous session's context is injected into `CLAUDE.md` so agents have continuity.
 
 ## 8. Browse session history
@@ -160,17 +174,3 @@ k6s session list
 
 # Show details for a specific session.
 k6s session show <session-id>
-
-# Show the most recent session.
-k6s session latest
-
-# View saved context from a session.
-k6s session context <session-id>
-```
-
-## What to do next
-
-- **Customize boundaries** for your project. See [Configuration](Configuration.md).
-- **Understand the audit trail** in depth. See [Audit trail](Audit-trail.md).
-- **Set up observability** with Prometheus or OpenTelemetry. See [Observability](Observability.md).
-- **Understand the architecture**. See [Architecture](Architecture.md).
