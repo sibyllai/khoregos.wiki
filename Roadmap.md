@@ -1,8 +1,8 @@
-Khoregos was developed in phases, each delivering standalone value.
+Khoregos is developed in phases, each delivering standalone value. Phases 1 through 7 are complete. This page describes the current state and what comes next.
 
 ---
 
-## Current state (v0.1.0)
+## Current state (v1.0.0)
 
 | Capability                                                                     | Phase | Status    |
 | ------------------------------------------------------------------------------ | ----- | --------- |
@@ -45,18 +45,28 @@ Khoregos was developed in phases, each delivering standalone value.
 | Git export of governance state (`k6s export --format git`).                    | 7     | Complete. |
 | HMAC chain verification from export (`--from-export`, `--strict`).             | 7     | Complete. |
 | Configuration presets (`k6s init --preset <name>`).                            | 7     | Complete. |
+| npm global package publishing (`npm install -g khoregos`).                     | 8     | Complete. |
+
+---
+
+## Phase 8: CI/CD templates and ecosystem integration
+
+**Goal:** Integrate Khoregos into the security tooling ecosystem teams already use.
+
+- **PR/MR integration templates.** GitHub Actions and GitLab CI workflows that consume governance data exported via `k6s export`. CI verifies the HMAC chain from committed export data (`--from-export`), generates a report, and attaches it as a PR/MR comment.
+- **SAST webhook templates.** Documentation and example configurations for forwarding governance events to Checkmarx, Snyk, SonarQube, and Semgrep.
 
 ---
 
 ## Compliance coverage
 
-| Compliance area        | Delivered                                                                       | Phase 7                                                                | Phase 8                      |
-| ---------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------- |
-| Change management.     | Audit reports, strict enforcement, plugin hooks, SOC 2 and ISO 27001 templates. | CI/CD gating via `--exit-code`.                                        | PR/MR integration templates. |
-| Supply chain security. | Dependency tracking.                                                            | Git-exportable governance state.                                       | SAST webhook templates.      |
-| Audit integrity.       | HMAC chain, verification, RFC 3161 external timestamping.                       | Machine-readable verification output, `--from-export` CI verification. | —                            |
-| Data classification.   | File-level classification tags with audit event tagging.                        | —                                                                      | —                            |
-| Access control.        | Agent boundaries, resource limits.                                              | —                                                                      | —                            |
-| Compliance reporting.  | Audit reports, compliance mapping templates, compliance checkpoint attestation. | JSON output for SIEM ingestion.                                        | —                            |
-| Data retention.        | Automated retention enforcement for events and sessions.                        | —                                                                      | —                            |
-| Extensibility.         | Plugin system, webhooks, Claude Code plugin packaging.                          | Configuration presets.                                                 | npm global distribution.     |
+| Compliance area | Delivered | Phase 8 |
+|---|---|---|
+| Change management. | Audit reports, strict enforcement, plugin hooks, SOC 2 and ISO 27001 templates, CI/CD gating via `--exit-code`. | PR/MR integration templates. |
+| Supply chain security. | Dependency tracking, git-exportable governance state. | SAST webhook templates. |
+| Audit integrity. | HMAC chain, verification, RFC 3161 external timestamping, machine-readable verification output, `--from-export` CI verification. | — |
+| Data classification. | File-level classification tags with audit event tagging. | — |
+| Access control. | Agent boundaries, resource limits. | — |
+| Compliance reporting. | Audit reports, compliance mapping templates, compliance checkpoint attestation, JSON output for SIEM ingestion. | — |
+| Data retention. | Automated retention enforcement for events and sessions. | — |
+| Extensibility. | Plugin system, webhooks, Claude Code plugin packaging, configuration presets, npm global distribution. | — |
