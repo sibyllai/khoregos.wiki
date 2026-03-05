@@ -32,15 +32,42 @@ Initialize governance in the current project directory.
 
 ```bash
 k6s init
-k6s init --force          # Overwrite existing configuration.
-k6s init --name my-app    # Set a custom project name.
+k6s init --force                      # Overwrite existing configuration.
+k6s init --name my-app                # Set a custom project name.
+k6s init --preset security-strict     # Use a named preset.
+k6s init --list-presets               # List available presets and exit.
+k6s init --preset compliance-soc2 --project-name icrc-pearl
 ```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `-n, --name <name>` | Project name (defaults to directory name). |
+| `--project-name <name>` | Override the project name in the generated config. |
+| `--preset <name>` | Use a named preset to generate `k6s.yaml`. |
+| `--list-presets` | List available presets with descriptions and exit. |
+| `-f, --force` | Overwrite existing configuration. |
+
+**Available presets:**
+
+| Preset | Description |
+|--------|-------------|
+| `minimal` | Bare minimum governance. Audit trail only, no boundaries. |
+| `security-strict` | Strict enforcement on secrets and sensitive paths. Git-backed revert. |
+| `compliance-soc2` | SOC 2-aligned config with audit retention, gates, and reporting. |
+| `compliance-iso27001` | ISO 27001-aligned config with data classification and timestamping. |
+| `monorepo` | Boundaries for a multi-package monorepo structure. |
+| `microservices` | Per-service boundaries for a microservices architecture. |
+
+When `--list-presets` is used with `--json`, outputs `{ "presets": [{ "name": "...", "description": "..." }] }`.
 
 **What it does:**
 
-- Creates `k6s.yaml` with default configuration (boundaries, gates, observability stubs).
+- Creates `k6s.yaml` with the selected preset configuration, or default configuration when no preset is specified.
 - Creates the `.khoregos/` directory with `k6s.db` (SQLite database) and `signing.key` (HMAC key).
 - Detects whether the Khoregos Claude Code plugin is installed. If detected, confirms it. If not, prints the commands to install it (`/plugin marketplace add sibyllai/khoregos` and `/plugin install khoregos@sibyllai`).
+- When a preset is used, the generated YAML includes a header comment identifying the preset and a link to the Configuration wiki page. Compliance presets include inline guidance comments for SIEM webhook setup and timestamping hardening. Monorepo and microservices presets include customization instructions for agent name patterns and path scopes.
 
 **Prerequisites:** The current directory should be a git repository for full functionality (git context capture, strict enforcement).
 
@@ -445,3 +472,37 @@ Start the telemetry daemon standalone (for debugging).
 ```bash
 k6s telemetry serve
 ```
+
+---
+
+## MCP commands
+
+### `k6s mcp serve`
+
+Start the MCP server. This is normally invoked automatically by Claude Code, not by humans directly.
+
+```bash
+k6s mcp serve --project-root /path/to/project
+```
+
+---
+
+## Hook commands (internal)
+
+These are invoked by Claude Code hooks, not by humans. Documented here for completeness.
+
+### `k6s hook post-tool-use`
+
+Handles the `PostToolUse` hook. Reads the hook payload from stdin, correlates agent identity, classifies severity, checks gate patterns, detects dependency changes in `package.json`, logs audit events, and triggers configured webhooks through the audit pipeline.
+
+### `k6s hook subagent-start`
+
+Handles the `SubagentStart` hook. Registers a new agent in the database and logs an `agent_spawn` event.
+
+### `k6s hook subagent-stop`
+
+Handles the `SubagentStop` hook. Marks the agent as completed and logs an `agent_complete` event.
+
+### `k6s hook session-stop`
+
+Handles the `Stop` hook. Marks the session as completed and removes the daemon state.
