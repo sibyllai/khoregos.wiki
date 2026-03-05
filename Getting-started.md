@@ -6,38 +6,30 @@ This guide takes you from zero to a governed Claude Code session in under five m
 - **Claude Code** installed and authenticated.
 - A project directory that is a **git repository** (Khoregos uses git context for audit enrichment).
 
-## 1. Install Khoregos
-
-### Option A: Claude Code plugin (recommended)
-
-Inside a Claude Code session, run:
-
-```text
-/plugin marketplace add sibyllai/khoregos
-/plugin install khoregos@sibyllai
-```
-
-This registers hooks, MCP server, a governance skill, and slash commands (`/k6s-start`, `/k6s-status`, `/k6s-audit`, `/k6s-stop`) automatically. The `k6s` CLI must still be on your PATH for hooks and the MCP server to work.
-
-### Option B: CLI only
-
-Clone the repository and link the CLI globally:
+## 1. Install the CLI
 
 ```bash
-git clone https://github.com/sibyllai/khoregos.git
-cd khoregos/khoregos
-npm install
-npm run build
-npm link
+npm install -g khoregos
 ```
-
-After this, the `k6s` command is available system-wide.
 
 Verify:
 
 ```bash
 k6s --version
 ```
+
+The `k6s` binary is required — all hooks and the MCP server invoke it under the hood.
+
+### Add the Claude Code plugin (recommended)
+
+The plugin automates hook and MCP server registration, adds a governance skill for agents, and provides slash commands (`/k6s-start`, `/k6s-status`, `/k6s-audit`, `/k6s-stop`). Inside a Claude Code session, run:
+
+```text
+/plugin marketplace add sibyllai/khoregos
+/plugin install khoregos@sibyllai
+```
+
+Without the plugin, `k6s team start` falls back to direct registration in `.claude/settings.json`. Governance works either way — the plugin just removes the manual wiring.
 
 ## 2. Initialize governance in your project
 
