@@ -48,6 +48,22 @@ cd /path/to/your-project
 k6s init
 ```
 
+Or start from a named preset instead of the default:
+
+```bash
+k6s init --preset security-strict
+k6s init --list-presets               # See all six presets
+```
+
+| Preset | Use case |
+|--------|----------|
+| `minimal` | Solo dev, experiments. Audit trail only, no boundaries. |
+| `security-strict` | Secrets, credentials, PII. Strict enforcement, git-backed revert. |
+| `compliance-soc2` | SOC 2 audit prep. Advisory enforcement, timestamping, long retention, SIEM stub. |
+| `compliance-iso27001` | ISO 27001. Four-level data classification, timestamping, long retention. |
+| `monorepo` | Multi-package repos. Per-package boundary rules with shared-types access. |
+| `microservices` | Service-per-directory repos. Per-service boundary rules. |
+
 This creates:
 
 | Path | Purpose |
@@ -57,11 +73,15 @@ This creates:
 
 If the Claude Code plugin is detected, `k6s init` confirms it and skips registration prompts. If the plugin is not detected, `k6s init` prints the commands to install it.
 
-The default configuration includes:
+The default configuration (no preset) includes:
 
 - A catch-all boundary rule that flags `.env*`, `*.pem`, and `*.key` files as forbidden.
 - A gate rule for dependency file changes (`package.json`, `requirements.txt`, etc.).
 - A gate rule for security-sensitive file changes.
+
+**Hardening compliance presets.** The `compliance-soc2` and `compliance-iso27001` presets ship with `strict_verify: false` on timestamping so they work without OpenSSL on PATH. Once your TSA certificate is installed, set `strict_verify: true` in `k6s.yaml` for full non-repudiation. The SOC 2 preset also includes a commented SIEM webhook stub next to the `webhooks` field — uncomment and configure it to forward governance events to your SIEM.
+
+**Customizing monorepo and microservices presets.** The generated YAML includes placeholder boundary rules with example package/service names. Customize both the `pattern` field (agent name matching) and the `allowed_paths` field (file access scope) to match your repository layout.
 
 ## 3. Start a governed session
 
@@ -174,3 +194,17 @@ k6s session list
 
 # Show details for a specific session.
 k6s session show <session-id>
+
+# Show the most recent session.
+k6s session latest
+
+# View saved context from a session.
+k6s session context <session-id>
+```
+
+## What to do next
+
+- **Customize boundaries** for your project. See [Configuration](Configuration.md).
+- **Understand the audit trail** in depth. See [Audit trail](Audit-trail.md).
+- **Set up observability** with Prometheus or OpenTelemetry. See [Observability](Observability.md).
+- **Understand the architecture**. See [Architecture](Architecture.md).
