@@ -245,6 +245,43 @@ This default is designed to be safe and useful out of the box while requiring ze
 
 ---
 
+## Configuration presets
+
+For common use cases, `k6s init --preset <name>` generates a complete `k6s.yaml` tuned for a specific security posture, compliance framework, or repository layout.
+
+```bash
+k6s init --preset security-strict
+k6s init --preset compliance-soc2 --project-name icrc-pearl
+k6s init --list-presets
+```
+
+| Preset | Enforcement | Retention | Timestamping | Classifications | Gates |
+|--------|-------------|-----------|--------------|-----------------|-------|
+| `minimal` | Advisory | 30 days | Off | None | None |
+| `security-strict` | Strict | 730 days | Off | None | Dependency, security, infrastructure |
+| `compliance-soc2` | Advisory | 365 days | On | Confidential, restricted | Dependency, security, infrastructure, governance config |
+| `compliance-iso27001` | Advisory | 730 days | On | All four levels | Dependency, security, infrastructure |
+| `monorepo` | Advisory | 365 days | Off | None | Dependency, security |
+| `microservices` | Advisory | 365 days | Off | None | Dependency, security |
+
+### Hardening compliance presets
+
+The compliance presets (`compliance-soc2`, `compliance-iso27001`) are configured to work out of the box without requiring OpenSSL. Two settings should be hardened before production use:
+
+1. **Enable strict timestamp verification.** Set `observability.timestamping.strict_verify` to `true` once the TSA certificate is installed on the host. The generated YAML includes a comment next to this field. See [Observability](Observability.md) for certificate auto-installation details.
+2. **Configure the SIEM webhook (SOC 2).** The `compliance-soc2` preset places a commented webhook example directly above the `webhooks: []` field. Uncomment it, replace the URL and secret, and restart the session.
+
+### Customizing structural presets
+
+The `monorepo` and `microservices` presets generate placeholder boundary rules (`auth-*`, `payments-*`, `frontend-*` / `gateway-*`) that match agent names to directory scopes. Customize two things:
+
+1. **`pattern`** — the glob that matches agent names. Agents must be named accordingly (e.g., `auth-agent`, `payments-worker`).
+2. **`allowed_paths`** — the directories each agent is allowed to modify. Replace `packages/auth/**` or `services/auth/**` with your actual paths.
+
+The generated YAML includes header comments explaining this. See [Boundaries and enforcement](Boundaries-and-enforcement.md) for pattern matching details.
+
+---
+
 ## Environment variable resolution
 
 Webhook secrets support environment variable references. If a secret value starts with `$`, Khoregos resolves it from `process.env` at runtime:
