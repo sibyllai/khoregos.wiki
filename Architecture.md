@@ -23,37 +23,37 @@ This is the **safety net**. Governance does not depend on agent compliance.
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │                         HUMAN OPERATOR                               │
-│                  (CLI, future dashboard, webhooks)                    │
+│                  (CLI, future dashboard, webhooks)                   │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
-│  ┌──────────┐    ┌──────────────────────────────────────────────┐    │
-│  │  k6s CLI  │───►│         K6S GOVERNANCE ENGINE                │    │
-│  │(Commander)│    │                                              │    │
-│  └──────────┘    │  ┌──────────┐ ┌──────────┐ ┌──────────────┐ │    │
-│                  │  │  Audit   │ │ Boundary │ │    State     │ │    │
-│                  │  │  Logger  │ │ Enforcer │ │   Manager    │ │    │
-│                  │  └──────────┘ └──────────┘ └──────────────┘ │    │
-│                  │  ┌──────────┐ ┌──────────┐ ┌──────────────┐ │    │
-│                  │  │   Lock   │ │ Severity │ │   Signing    │ │    │
-│                  │  │ Manager  │ │Classifier│ │   Engine     │ │    │
-│                  │  └──────────┘ └──────────┘ └──────────────┘ │    │
-│                  │  ┌──────────┐ ┌──────────────────────────┐  │    │
-│                  │  │  Event   │ │  Telemetry (OTel +       │  │    │
-│                  │  │   Bus    │ │  Prometheus)             │  │    │
-│                  │  └──────────┘ └──────────────────────────┘  │    │
-│                  │  ┌──────────────────────────────────────┐   │    │
-│                  │  │      SQLite (.khoregos/k6s.db)       │   │    │
-│                  │  └──────────────────────────────────────┘   │    │
+│  ┌───────────┐   ┌──────────────────────────────────────────────┐    │
+│  │  k6s CLI  │──►│         K6S GOVERNANCE ENGINE                │    │
+│  │(Commander)│   │                                              │    │
+│  └───────────┘   │  ┌──────────┐ ┌──────────┐ ┌──────────────┐  │    │
+│                  │  │  Audit   │ │ Boundary │ │    State     │  │    │
+│                  │  │  Logger  │ │ Enforcer │ │   Manager    │  │    │
+│                  │  └──────────┘ └──────────┘ └──────────────┘  │    │
+│                  │  ┌──────────┐ ┌──────────┐ ┌──────────────┐  │    │
+│                  │  │   Lock   │ │ Severity │ │   Signing    │  │    │
+│                  │  │ Manager  │ │Classifier│ │   Engine     │  │    │
+│                  │  └──────────┘ └──────────┘ └──────────────┘  │    │
+│                  │  ┌──────────┐ ┌──────────────────────────┐   │    │
+│                  │  │  Event   │ │  Telemetry (OTel +       │   │    │
+│                  │  │   Bus    │ │  Prometheus)             │   │    │
+│                  │  └──────────┘ └──────────────────────────┘   │    │
+│                  │  ┌──────────────────────────────────────┐    │    │
+│                  │  │      SQLite (.khoregos/k6s.db)       │    │    │
+│                  │  └──────────────────────────────────────┘    │    │
 │                  └──────────────────────────────────────────────┘    │
 │                        │                    │                        │
 │               ┌────────┘                    └────────┐               │
 │               ▼                                      ▼               │
-│  ┌─────────────────────┐              ┌──────────────────────┐      │
-│  │     MCP Server      │              │  Filesystem Watcher  │      │
-│  │  (governance tools  │              │  (chokidar-based,    │      │
-│  │   for agents)       │              │   gate pattern       │      │
-│  │                     │              │   matching)          │      │
-│  └──────────┬──────────┘              └──────────┬───────────┘      │
+│  ┌─────────────────────┐              ┌──────────────────────┐       │
+│  │     MCP Server      │              │  Filesystem Watcher  │       │
+│  │  (governance tools  │              │  (chokidar-based,    │       │
+│  │   for agents)       │              │   gate pattern       │       │
+│  │                     │              │   matching)          │       │
+│  └──────────┬──────────┘              └──────────┬───────────┘       │
 │             │                                    │                   │
 ├─────────────┼────────────────────────────────────┼───────────────────┤
 │             ▼                                    ▼                   │
@@ -61,18 +61,18 @@ This is the **safety net**. Governance does not depend on agent compliance.
 │  │              CLAUDE CODE + NATIVE AGENT TEAMS                 │   │
 │  │                                                               │   │
 │  │  Lead Agent ──► Teammate 1                                    │   │
-│  │              ──► Teammate 2                                    │   │
-│  │              ──► Teammate N                                    │   │
+│  │              ──► Teammate 2                                   │   │
+│  │              ──► Teammate N                                   │   │
 │  │                                                               │   │
 │  │  Hook events (post-tool-use, subagent-start/stop, stop)       │   │
 │  └───────────────────────────────────────────────────────────────┘   │
 │                                                                      │
 ├──────────────────────────────────────────────────────────────────────┤
 │                      EXPORT / INTEGRATION                            │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐               │
+│  ┌───────────────┐  ┌──────────────┐  ┌──────────────┐               │
 │  │ OpenTelemetry │  │  Prometheus  │  │   Webhooks   │               │
-│  │  (OTLP)      │  │  (/metrics)  │  │  (HTTP POST) │               │
-│  └──────────────┘  └──────────────┘  └──────────────┘               │
+│  │  (OTLP)       │  │  (/metrics)  │  │  (HTTP POST) │               │
+│  └───────────────┘  └──────────────┘  └──────────────┘               │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -115,25 +115,25 @@ k6s team stop
 
 ## Component responsibilities
 
-| Component | Responsibility | Key file |
-|-----------|---------------|----------|
-| **Audit Logger** | Append-only event recording with HMAC chain, severity, sequence numbers. | `src/engine/audit.ts` |
-| **State Manager** | Session, agent, and context CRUD. Session resumption with context generation. | `src/engine/state.ts` |
-| **Boundary Enforcer** | Per-agent path access control using picomatch glob patterns. | `src/engine/boundaries.ts` |
-| **File Lock Manager** | SQLite-based exclusive file locks with expiration. | `src/engine/locks.ts` |
-| **Severity Classifier** | Rule-based event classification into info/warning/critical. | `src/engine/severity.ts` |
-| **Signing Engine** | HMAC-SHA256 key management, chain computation, verification. | `src/engine/signing.ts` |
-| **Event Bus** | In-process pub/sub for internal event routing. | `src/engine/events.ts` |
-| **Telemetry** | OpenTelemetry SDK initialization, Prometheus metrics, OTLP export. | `src/engine/telemetry.ts` |
-| **MCP Server** | Governance tools exposed to agents via Model Context Protocol. | `src/mcp/server.ts` |
-| **Filesystem Watcher** | File change monitoring, gate pattern matching via chokidar. | `src/watcher/fs.ts` |
-| **Transcript Reader** | Incremental JSONL parser for Claude Code transcripts. Extracts token usage per tool call. | `src/engine/transcript.ts` |
-| **Cost Estimator** | Token-to-USD estimation with per-model pricing for Claude Opus, Sonnet, and Haiku. | `src/engine/cost.ts` |
-| **Transcript Store** | Conversation transcript ingestion with PII redaction and thinking-block stripping. | `src/engine/transcript-store.ts` |
-| **Redaction Engine** | Two-pass PII redaction: configurable regex patterns + NER via [compromise](https://www.npmjs.com/package/compromise) for person names, locations, and organizations. | `src/engine/redaction.ts` |
-| **Daemon Manager** | State file management, CLAUDE.md injection, MCP/hook registration. | `src/daemon/manager.ts` |
-| **SQLite Store** | Schema-validated database wrapper with WAL mode. | `src/store/db.ts` |
-| **Migrations** | Database schema versioning (currently v7). | `src/store/migrations.ts` |
+| Component               | Responsibility                                                                                                                                                       | Key file                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| **Audit Logger**        | Append-only event recording with HMAC chain, severity, sequence numbers.                                                                                             | `src/engine/audit.ts`            |
+| **State Manager**       | Session, agent, and context CRUD. Session resumption with context generation.                                                                                        | `src/engine/state.ts`            |
+| **Boundary Enforcer**   | Per-agent path access control using picomatch glob patterns.                                                                                                         | `src/engine/boundaries.ts`       |
+| **File Lock Manager**   | SQLite-based exclusive file locks with expiration.                                                                                                                   | `src/engine/locks.ts`            |
+| **Severity Classifier** | Rule-based event classification into info/warning/critical.                                                                                                          | `src/engine/severity.ts`         |
+| **Signing Engine**      | HMAC-SHA256 key management, chain computation, verification.                                                                                                         | `src/engine/signing.ts`          |
+| **Event Bus**           | In-process pub/sub for internal event routing.                                                                                                                       | `src/engine/events.ts`           |
+| **Telemetry**           | OpenTelemetry SDK initialization, Prometheus metrics, OTLP export.                                                                                                   | `src/engine/telemetry.ts`        |
+| **MCP Server**          | Governance tools exposed to agents via Model Context Protocol.                                                                                                       | `src/mcp/server.ts`              |
+| **Filesystem Watcher**  | File change monitoring, gate pattern matching via chokidar.                                                                                                          | `src/watcher/fs.ts`              |
+| **Transcript Reader**   | Incremental JSONL parser for Claude Code transcripts. Extracts token usage per tool call.                                                                            | `src/engine/transcript.ts`       |
+| **Cost Estimator**      | Token-to-USD estimation with per-model pricing for Claude Opus, Sonnet, and Haiku.                                                                                   | `src/engine/cost.ts`             |
+| **Transcript Store**    | Conversation transcript ingestion with PII redaction and thinking-block stripping.                                                                                   | `src/engine/transcript-store.ts` |
+| **Redaction Engine**    | Two-pass PII redaction: configurable regex patterns + NER via [compromise](https://www.npmjs.com/package/compromise) for person names, locations, and organizations. | `src/engine/redaction.ts`        |
+| **Daemon Manager**      | State file management, CLAUDE.md injection, MCP/hook registration.                                                                                                   | `src/daemon/manager.ts`          |
+| **SQLite Store**        | Schema-validated database wrapper with WAL mode.                                                                                                                     | `src/store/db.ts`                |
+| **Migrations**          | Database schema versioning (currently v7).                                                                                                                           | `src/store/migrations.ts`        |
 
 ## Data storage
 
@@ -157,18 +157,18 @@ PRAGMA synchronous=FULL;
 
 ## Technology stack
 
-| Layer | Choice | Rationale |
-|-------|--------|-----------|
-| Language | TypeScript (strict mode, ES2022) | Type safety, Claude Code ecosystem compatibility, rich tooling. |
-| Runtime | Node.js 18+ | ESM support, stable async I/O. |
-| CLI framework | Commander.js | Mature, declarative command definitions. |
-| Schema validation | Zod | Runtime type validation for all external input. |
-| Database | SQLite via better-sqlite3 | Synchronous bindings, excellent performance, zero setup. |
-| MCP SDK | @modelcontextprotocol/sdk | Official Anthropic SDK for Model Context Protocol. |
-| Glob matching | picomatch | Fast, gitignore-compatible pattern matching. |
-| File watching | chokidar | Cross-platform filesystem observation. |
-| Telemetry | @opentelemetry/* | Industry-standard observability instrumentation. |
-| NER | compromise | NER-based PII redaction for person names, locations, and organizations. |
-| IDs | ULID | Sortable, unique, no coordination required. |
-| Config format | YAML | Human-readable, matches Claude Code conventions. |
-| Output | chalk + cli-table3 | Colored terminal output and formatted tables. |
+| Layer             | Choice                           | Rationale                                                               |
+| ----------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| Language          | TypeScript (strict mode, ES2022) | Type safety, Claude Code ecosystem compatibility, rich tooling.         |
+| Runtime           | Node.js 18+                      | ESM support, stable async I/O.                                          |
+| CLI framework     | Commander.js                     | Mature, declarative command definitions.                                |
+| Schema validation | Zod                              | Runtime type validation for all external input.                         |
+| Database          | SQLite via better-sqlite3        | Synchronous bindings, excellent performance, zero setup.                |
+| MCP SDK           | @modelcontextprotocol/sdk        | Official Anthropic SDK for Model Context Protocol.                      |
+| Glob matching     | picomatch                        | Fast, gitignore-compatible pattern matching.                            |
+| File watching     | chokidar                         | Cross-platform filesystem observation.                                  |
+| Telemetry         | @opentelemetry/\*                | Industry-standard observability instrumentation.                        |
+| NER               | compromise                       | NER-based PII redaction for person names, locations, and organizations. |
+| IDs               | ULID                             | Sortable, unique, no coordination required.                             |
+| Config format     | YAML                             | Human-readable, matches Claude Code conventions.                        |
+| Output            | chalk + cli-table3               | Colored terminal output and formatted tables.                           |
