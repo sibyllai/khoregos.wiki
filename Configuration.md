@@ -94,6 +94,19 @@ observability:
     #     - "boundary_violation"
     #   secret: "$K6S_WEBHOOK_SECRET"
 
+transcript:
+  store: "off"                         # "full", "usage-only", or "off"
+  strip_thinking: true                 # Remove <thinking> blocks before storage.
+  ner_redaction: true                  # NER-based redaction via compromise (people, places, orgs).
+  max_content_length: 50000            # Truncate content beyond this length.
+  redaction_patterns:                  # PII redaction patterns (regex).
+    - name: email
+      pattern: "[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}"
+      replacement: "[EMAIL]"
+    - name: phone
+      pattern: "\\b\\d{3}[\\-.]?\\d{3}[\\-.]?\\d{4}\\b"
+      replacement: "[PHONE]"
+
 plugins: []
   # - name: "stegano"
   #   module: "k6s-plugin-stegano"
@@ -162,7 +175,7 @@ An array of gate rules. Gates flag sensitive operations for human review by gene
 | `timeout_seconds` | number | `1800` | Timeout in seconds (30 minutes default). |
 | `notify` | string[] | `["terminal"]` | Notification channels. |
 
-**Important:** Gates in the current version produce passive audit annotations, not interactive blocking approvals. The `gate_triggered` events flag changes for post-hoc review during commit or PR review. Interactive blocking gates are a roadmap item.
+**Important:** Gates in the current version produce passive audit annotations, not interactive blocking approvals. The `gate_triggered` events flag changes for post-hoc review during commit or PR review.
 
 ### `observability`
 
@@ -218,6 +231,30 @@ Automatic certificate installation in strict mode:
 - Downloaded certificates are cached at `.khoregos/timestamp-certs/<authority-host>/`.
 - If a CA certificate is still unavailable after download attempts, strict verification fails with a user-facing error.
 
+### `transcript`
+
+Configuration for conversation transcript storage. Transcripts are ingested incrementally from the Claude Code JSONL transcript file during hook processing.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `store` | `"full"` \| `"usage-only"` \| `"off"` | `"off"` | Storage mode. `full` stores message content with redaction applied. `usage-only` stores token counts and metadata without message text. `off` disables transcript storage entirely. |
+| `strip_thinking` | boolean | `true` | Remove `<thinking>` blocks from assistant messages before storage. |
+| `ner_redaction` | boolean | `true` | Enable NER-based redaction via [compromise](https://www.npmjs.com/package/compromise). Detects and replaces person names, locations, and organizations that regex patterns miss. |
+| `max_content_length` | number | `50000` | Truncate message content exceeding this character count. |
+| `redaction_patterns` | array | (see below) | Regex-based PII redaction patterns applied before storage. |
+
+**Default redaction patterns:**
+
+| Name | Matches | Replacement |
+|------|---------|-------------|
+| `email` | Email addresses | `[EMAIL]` |
+| `phone` | US phone numbers | `[PHONE]` |
+| `ssn` | Social Security Numbers | `[SSN]` |
+| `credit_card` | Credit card numbers | `[CREDIT_CARD]` |
+| `api_key` | API keys and secrets | `[API_KEY]` |
+
+Each pattern has `name`, `pattern` (regex string), and `replacement` fields. Override or extend the defaults in `k6s.yaml`.
+
 ### `plugins`
 
 An array of plugin declarations. Plugins are loaded at `k6s team start` and `k6s team resume`. See [Plugins](Plugins.md) for the full developer guide.
@@ -262,40 +299,3 @@ k6s init --list-presets
 | `compliance-soc2` | Advisory | 365 days | On | Confidential, restricted | Dependency, security, infrastructure, governance config |
 | `compliance-iso27001` | Advisory | 730 days | On | All four levels | Dependency, security, infrastructure |
 | `monorepo` | Advisory | 365 days | Off | None | Dependency, security |
-| `microservices` | Advisory | 365 days | Off | None | Dependency, security |
-
-### Hardening compliance presets
-
-The compliance presets (`compliance-soc2`, `compliance-iso27001`) are configured to work out of the box without requiring OpenSSL. Two settings should be hardened before production use:
-
-1. **Enable strict timestamp verification.** Set `observability.timestamping.strict_verify` to `true` once the TSA certificate is installed on the host. The generated YAML includes a comment next to this field. See [Observability](Observability.md) for certificate auto-installation details.
-2. **Configure the SIEM webhook (SOC 2).** The `compliance-soc2` preset places a commented webhook example directly above the `webhooks: []` field. Uncomment it, replace the URL and secret, and restart the session.
-
-### Customizing structural presets
-
-The `monorepo` and `microservices` presets generate placeholder boundary rules (`auth-*`, `payments-*`, `frontend-*` / `gateway-*`) that match agent names to directory scopes. Customize two things:
-
-1. **`pattern`** — the glob that matches agent names. Agents must be named accordingly (e.g., `auth-agent`, `payments-worker`).
-2. **`allowed_paths`** — the directories each agent is allowed to modify. Replace `packages/auth/**` or `services/auth/**` with your actual paths.
-
-The generated YAML includes header comments explaining this. See [Boundaries and enforcement](Boundaries-and-enforcement.md) for pattern matching details.
-
----
-
-## Environment variable resolution
-
-Webhook secrets support environment variable references. If a secret value starts with `$`, Khoregos resolves it from `process.env` at runtime:
-
-```yaml
-webhooks:
-  - url: "https://hooks.slack.com/..."
-    secret: "$K6S_WEBHOOK_SECRET"
-```
-
-This avoids storing secrets in plain text in `k6s.yaml`. The resolved value is used for HMAC signing of webhook payloads. In database config snapshots, secrets are always replaced with `[REDACTED]`.
-
----
-
-## Configuration validation
-
-Khoregos validates `k6s.yaml` using Zod schemas at load time. If the configuration is malformed, the CLI will report a clear validation error with the path to the invalid field.
