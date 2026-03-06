@@ -288,7 +288,7 @@ For common use cases, `k6s init --preset <name>` generates a complete `k6s.yaml`
 
 ```bash
 k6s init --preset security-strict
-k6s init --preset compliance-soc2 --project-name icrc-pearl
+k6s init --preset compliance-soc2 --project-name acme-corp-project
 k6s init --list-presets
 ```
 
