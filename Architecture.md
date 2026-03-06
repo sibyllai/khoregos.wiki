@@ -127,9 +127,13 @@ k6s team stop
 | **Telemetry** | OpenTelemetry SDK initialization, Prometheus metrics, OTLP export. | `src/engine/telemetry.ts` |
 | **MCP Server** | Governance tools exposed to agents via Model Context Protocol. | `src/mcp/server.ts` |
 | **Filesystem Watcher** | File change monitoring, gate pattern matching via chokidar. | `src/watcher/fs.ts` |
+| **Transcript Reader** | Incremental JSONL parser for Claude Code transcripts. Extracts token usage per tool call. | `src/engine/transcript.ts` |
+| **Cost Estimator** | Token-to-USD estimation with per-model pricing for Claude Opus, Sonnet, and Haiku. | `src/engine/cost.ts` |
+| **Transcript Store** | Conversation transcript ingestion with PII redaction and thinking-block stripping. | `src/engine/transcript-store.ts` |
+| **Redaction Engine** | Two-pass PII redaction: configurable regex patterns + NER via [compromise](https://www.npmjs.com/package/compromise) for person names, locations, and organizations. | `src/engine/redaction.ts` |
 | **Daemon Manager** | State file management, CLAUDE.md injection, MCP/hook registration. | `src/daemon/manager.ts` |
 | **SQLite Store** | Schema-validated database wrapper with WAL mode. | `src/store/db.ts` |
-| **Migrations** | Database schema versioning (currently v3). | `src/store/migrations.ts` |
+| **Migrations** | Database schema versioning (currently v7). | `src/store/migrations.ts` |
 
 ## Data storage
 
@@ -164,6 +168,7 @@ PRAGMA synchronous=FULL;
 | Glob matching | picomatch | Fast, gitignore-compatible pattern matching. |
 | File watching | chokidar | Cross-platform filesystem observation. |
 | Telemetry | @opentelemetry/* | Industry-standard observability instrumentation. |
+| NER | compromise | NER-based PII redaction for person names, locations, and organizations. |
 | IDs | ULID | Sortable, unique, no coordination required. |
 | Config format | YAML | Human-readable, matches Claude Code conventions. |
 | Output | chalk + cli-table3 | Colored terminal output and formatted tables. |
