@@ -41,24 +41,24 @@ k6s init --preset compliance-soc2 --project-name acme-corp-project
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
-| `-n, --name <name>` | Project name (defaults to directory name). |
+| Flag                    | Description                                        |
+| ----------------------- | -------------------------------------------------- |
+| `-n, --name <name>`     | Project name (defaults to directory name).         |
 | `--project-name <name>` | Override the project name in the generated config. |
-| `--preset <name>` | Use a named preset to generate `k6s.yaml`. |
-| `--list-presets` | List available presets with descriptions and exit. |
-| `-f, --force` | Overwrite existing configuration. |
+| `--preset <name>`       | Use a named preset to generate `k6s.yaml`.         |
+| `--list-presets`        | List available presets with descriptions and exit. |
+| `-f, --force`           | Overwrite existing configuration.                  |
 
 **Available presets:**
 
-| Preset | Description |
-|--------|-------------|
-| `minimal` | Bare minimum governance. Audit trail only, no boundaries. |
-| `security-strict` | Strict enforcement on secrets and sensitive paths. Git-backed revert. |
-| `compliance-soc2` | SOC 2-aligned config with audit retention, gates, and reporting. |
-| `compliance-iso27001` | ISO 27001-aligned config with data classification and timestamping. |
-| `monorepo` | Boundaries for a multi-package monorepo structure. |
-| `microservices` | Per-service boundaries for a microservices architecture. |
+| Preset                | Description                                                           |
+| --------------------- | --------------------------------------------------------------------- |
+| `minimal`             | Bare minimum governance. Audit trail only, no boundaries.             |
+| `security-strict`     | Strict enforcement on secrets and sensitive paths. Git-backed revert. |
+| `compliance-soc2`     | SOC 2-aligned config with audit retention, gates, and reporting.      |
+| `compliance-iso27001` | ISO 27001-aligned config with data classification and timestamping.   |
+| `monorepo`            | Boundaries for a multi-package monorepo structure.                    |
+| `microservices`       | Per-service boundaries for a microservices architecture.              |
 
 When `--list-presets` is used with `--json`, outputs `{ "presets": [{ "name": "...", "description": "..." }] }`.
 
@@ -106,8 +106,8 @@ k6s team start "implement user authentication with OAuth2"
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
+| Flag    | Description                                               |
+| ------- | --------------------------------------------------------- |
 | `--run` | Also launch Claude Code with the objective as the prompt. |
 
 **What it does:**
@@ -188,15 +188,15 @@ k6s --json audit show --severity critical
 
 **Filters:**
 
-| Flag | Description | Example |
-|------|-------------|---------|
-| `--session <id>` | Filter by session ID. | `--session 01JABCDEF123` |
-| `--agent <name>` | Filter by agent name. | `--agent frontend-dev` |
-| `--type <type>` | Filter by event type. | `--type tool_use` |
-| `--severity <level>` | Filter by severity (`info`, `warning`, `critical`). | `--severity critical` |
-| `--since <date>` | Only events after this date. | `--since 2026-02-20` |
-| `--trace-id <id>` | Filter by correlation trace ID. | `--trace-id abc123` |
-| `--limit <n>` | Maximum number of events to show. | `--limit 50` |
+| Flag                 | Description                                         | Example                  |
+| -------------------- | --------------------------------------------------- | ------------------------ |
+| `--session <id>`     | Filter by session ID.                               | `--session 01JABCDEF123` |
+| `--agent <name>`     | Filter by agent name.                               | `--agent frontend-dev`   |
+| `--type <type>`      | Filter by event type.                               | `--type tool_use`        |
+| `--severity <level>` | Filter by severity (`info`, `warning`, `critical`). | `--severity critical`    |
+| `--since <date>`     | Only events after this date.                        | `--since 2026-02-20`     |
+| `--trace-id <id>`    | Filter by correlation trace ID.                     | `--trace-id abc123`      |
+| `--limit <n>`        | Maximum number of events to show.                   | `--limit 50`             |
 
 **Event types:**
 
@@ -225,11 +225,11 @@ k6s audit export --format csv
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
-| `--format <fmt>` | Output format: `json` or `csv`. |
-| `--session <id>` | Export only events from a specific session. |
-| `--output <path>` | Write to a file instead of stdout. |
+| Flag              | Description                                 |
+| ----------------- | ------------------------------------------- |
+| `--format <fmt>`  | Output format: `json` or `csv`.             |
+| `--session <id>`  | Export only events from a specific session. |
+| `--output <path>` | Write to a file instead of stdout.          |
 
 ### `k6s audit prune`
 
@@ -241,11 +241,11 @@ k6s audit prune
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
-| `--dry-run` | Show what would be deleted without deleting. |
-| `--before <date>` | Override the audit event retention period with a specific cutoff date. When used alone, only events are pruned. |
-| `--sessions-before <date>` | Delete completed sessions with `ended_at` before this date. When used alone, only sessions are pruned. |
+| Flag                       | Description                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `--dry-run`                | Show what would be deleted without deleting.                                                                    |
+| `--before <date>`          | Override the audit event retention period with a specific cutoff date. When used alone, only events are pruned. |
+| `--sessions-before <date>` | Delete completed sessions with `ended_at` before this date. When used alone, only sessions are pruned.          |
 
 When no explicit date flags are provided, both events and sessions are pruned using their respective retention settings (`audit_retention_days` and `session_retention_days`).
 
@@ -261,12 +261,12 @@ k6s --json audit report --session latest
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
-| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
+| Flag                | Description                                                  |
+| ------------------- | ------------------------------------------------------------ |
+| `--session <id>`    | Session ID or `latest`. Defaults to `latest`.                |
 | `--standard <name>` | Report standard: `generic` (default), `soc2`, or `iso27001`. |
-| `--output <file>` | Write to a file instead of stdout. |
-| `--json` | Emit a structured JSON report instead of Markdown. |
+| `--output <file>`   | Write to a file instead of stdout.                           |
+| `--json`            | Emit a structured JSON report instead of Markdown.           |
 
 Produces a Markdown document with session summary, agents, HMAC chain verification, event timeline, files modified, gate annotations, boundary violations, and event breakdowns by type and severity.
 
@@ -284,8 +284,8 @@ k6s audit timestamp --session latest
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
+| Flag             | Description                                   |
+| ---------------- | --------------------------------------------- |
 | `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
 
 When `observability.timestamping.strict_verify` is enabled, Khoregos performs OpenSSL-backed strict verification and requires a CA certificate trust file.
@@ -307,14 +307,14 @@ k6s audit verify --from-export .governance/sessions/01JAB.../ --strict --signing
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
-| `--session <id>` | Verify only a specific session's chain. Defaults to `latest`. |
-| `--from-export <dir>` | Verify from an exported session directory instead of the SQLite database. Reads `session.json` and `audit-trail.json`. |
-| `--strict` | Re-verify the HMAC chain from raw exported events. Requires a signing key. |
+| Flag                   | Description                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `--session <id>`       | Verify only a specific session's chain. Defaults to `latest`.                                                            |
+| `--from-export <dir>`  | Verify from an exported session directory instead of the SQLite database. Reads `session.json` and `audit-trail.json`.   |
+| `--strict`             | Re-verify the HMAC chain from raw exported events. Requires a signing key.                                               |
 | `--signing-key <path>` | Path to the hex-encoded signing key for strict verification. Also reads from the `K6S_SIGNING_KEY` environment variable. |
-| `--json` | Output verification result as JSON. |
-| `--exit-code` | Exit with status 1 when verification fails. Useful for scripting and CI gating. |
+| `--json`               | Output verification result as JSON.                                                                                      |
+| `--exit-code`          | Exit with status 1 when verification fails. Useful for scripting and CI gating.                                          |
 
 **From SQLite (default):** walks every event in sequence order and confirms that each HMAC matches the expected value. Reports gaps, missing HMACs, mismatches, and valid counts.
 
@@ -334,13 +334,13 @@ k6s audit transcript --session latest --limit 20 --json
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
-| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
-| `--role <role>` | Filter by message role (`user` or `assistant`). |
-| `--limit <n>` | Maximum entries to show. Default `50`. |
-| `--offset <n>` | Skip first N entries (for pagination). Default `0`. |
-| `--json` | Output in JSON format. |
+| Flag             | Description                                         |
+| ---------------- | --------------------------------------------------- |
+| `--session <id>` | Session ID or `latest`. Defaults to `latest`.       |
+| `--role <role>`  | Filter by message role (`user` or `assistant`).     |
+| `--limit <n>`    | Maximum entries to show. Default `50`.              |
+| `--offset <n>`   | Skip first N entries (for pagination). Default `0`. |
+| `--json`         | Output in JSON format.                              |
 
 The table output shows sequence number, timestamp, role, model, token counts, and a content preview. Entries that had PII redacted are marked with `[R]`.
 
@@ -360,12 +360,12 @@ k6s --json compliance checkpoint --session latest --exit-code
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
-| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
-| `--output <file>` | Write attestation to a file instead of stdout. |
-| `--json` | Emit a structured JSON checkpoint payload. |
-| `--exit-code` | Exit with status 1 if chain is broken or unresolved violations exist. |
+| Flag              | Description                                                           |
+| ----------------- | --------------------------------------------------------------------- |
+| `--session <id>`  | Session ID or `latest`. Defaults to `latest`.                         |
+| `--output <file>` | Write attestation to a file instead of stdout.                        |
+| `--json`          | Emit a structured JSON checkpoint payload.                            |
+| `--exit-code`     | Exit with status 1 if chain is broken or unresolved violations exist. |
 
 Produces a Markdown document summarizing:
 
@@ -393,12 +393,12 @@ k6s export --format git --output .governance/ --json
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
-| `--format <fmt>` | Export format. Currently only `git`. Required. |
-| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
-| `--output <dir>` | Output directory. Created if it doesn't exist. Required. |
-| `--json` | Output export metadata as JSON instead of a human-readable summary. |
+| Flag             | Description                                                         |
+| ---------------- | ------------------------------------------------------------------- |
+| `--format <fmt>` | Export format. Currently only `git`. Required.                      |
+| `--session <id>` | Session ID or `latest`. Defaults to `latest`.                       |
+| `--output <dir>` | Output directory. Created if it doesn't exist. Required.            |
+| `--json`         | Output export metadata as JSON instead of a human-readable summary. |
 
 **What it creates:**
 
@@ -527,12 +527,12 @@ k6s --json cost show
 
 **Options:**
 
-| Flag | Description |
-|------|-------------|
+| Flag             | Description                                   |
+| ---------------- | --------------------------------------------- |
 | `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
-| `--by-agent` | Group costs by agent. |
-| `--by-model` | Group costs by model. |
-| `--json` | Output in JSON format. |
+| `--by-agent`     | Group costs by agent.                         |
+| `--by-model`     | Group costs by model.                         |
+| `--json`         | Output in JSON format.                        |
 
 **Default output (summary):**
 
