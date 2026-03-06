@@ -53,6 +53,9 @@ The following metrics are exported:
 | `k6s_active_agents` | UpDownCounter | — | Currently active agents (incremented on spawn, decremented on complete). |
 | `k6s_boundary_violations_total` | Counter | `violation_type` | Total boundary violations, by type (`forbidden_path`, `outside_allowed`). |
 | `k6s_tool_duration_seconds` | Histogram | — | Distribution of tool execution durations. Buckets: 0.1s, 0.5s, 1s, 5s, 10s, 30s, 60s, 300s. |
+| `k6s_input_tokens_total` | Counter | `model` | Total input tokens consumed, by model. |
+| `k6s_output_tokens_total` | Counter | `model` | Total output tokens consumed, by model. |
+| `k6s_token_cost_usd_total` | Counter | `model` | Total estimated token cost in USD, by model. |
 
 ### Export configuration
 
@@ -87,6 +90,8 @@ With Prometheus scraping Khoregos metrics, you can build Grafana dashboards show
 - **Event volume.** `k6s_audit_events_total` rate, split by severity.
 - **Boundary violations.** `k6s_boundary_violations_total` as an alert trigger.
 - **Tool performance.** `k6s_tool_duration_seconds` histogram for latency analysis.
+- **Token consumption.** `k6s_input_tokens_total` and `k6s_output_tokens_total` rates, split by model.
+- **Cost tracking.** `k6s_token_cost_usd_total` cumulative cost, with per-model breakdown.
 
 ### Alert examples
 
@@ -110,6 +115,14 @@ groups:
           severity: warning
         annotations:
           summary: "High rate of critical audit events"
+
+      - alert: HighTokenSpend
+        expr: increase(k6s_token_cost_usd_total[1h]) > 10
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Session token spend exceeded $10 in the last hour"
 ```
 
 ---
@@ -206,8 +219,3 @@ Starts the telemetry daemon standalone, useful for debugging metric export witho
 ---
 
 ## Performance considerations
-
-- When observability is **disabled** (the default), there is zero overhead. No SDK is initialized, no metrics are collected.
-- When **enabled**, the overhead is minimal: metric recording is in-memory, and export happens on a 10-second interval.
-- Hook processes (which are short-lived) use `SimpleSpanProcessor` to flush spans immediately rather than batching.
-- Prometheus endpoint binding is skipped in hook processes to avoid port conflicts when multiple hooks fire simultaneously.
