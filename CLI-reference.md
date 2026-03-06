@@ -322,6 +322,28 @@ k6s audit verify --from-export .governance/sessions/01JAB.../ --strict --signing
 
 **From export (strict):** re-computes the full HMAC chain from the raw events in `audit-trail.json`. Requires the signing key via `--signing-key` or `K6S_SIGNING_KEY` (stored as a CI secret). This is the full-trust CI path.
 
+### `k6s audit transcript`
+
+View stored conversation transcript entries. Requires `transcript.store` to be set to `full` or `usage-only` in `k6s.yaml`.
+
+```bash
+k6s audit transcript
+k6s audit transcript --role user
+k6s audit transcript --session latest --limit 20 --json
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
+| `--role <role>` | Filter by message role (`user` or `assistant`). |
+| `--limit <n>` | Maximum entries to show. Default `50`. |
+| `--offset <n>` | Skip first N entries (for pagination). Default `0`. |
+| `--json` | Output in JSON format. |
+
+The table output shows sequence number, timestamp, role, model, token counts, and a content preview. Entries that had PII redacted are marked with `[R]`.
+
 ---
 
 ## Compliance commands
@@ -484,6 +506,51 @@ Start the MCP server. This is normally invoked automatically by Claude Code, not
 ```bash
 k6s mcp serve --project-root /path/to/project
 ```
+
+---
+
+## Cost commands
+
+Track token usage and estimated costs for governed sessions.
+
+### `k6s cost show`
+
+Show token usage and estimated costs for a session.
+
+```bash
+k6s cost show
+k6s cost show --session latest
+k6s cost show --by-agent
+k6s cost show --by-model
+k6s --json cost show
+```
+
+**Options:**
+
+| Flag | Description |
+|------|-------------|
+| `--session <id>` | Session ID or `latest`. Defaults to `latest`. |
+| `--by-agent` | Group costs by agent. |
+| `--by-model` | Group costs by model. |
+| `--json` | Output in JSON format. |
+
+**Default output (summary):**
+
+Shows total API calls, input tokens, output tokens, cache creation tokens, cache read tokens, and estimated cost in USD for the session.
+
+**`--by-agent` output:**
+
+A table with per-agent breakdowns: agent name, API calls, input tokens, output tokens, and cost.
+
+**`--by-model` output:**
+
+A table with per-model breakdowns: model name, API calls, input tokens, output tokens, and cost.
+
+**How it works:**
+
+Token usage is captured automatically from the Claude Code transcript JSONL file during `post-tool-use` hook processing. The transcript path is provided in every hook payload. Khoregos reads new entries incrementally (using a byte offset tracked per session) and extracts the `usage` block from assistant messages, which includes `input_tokens`, `output_tokens`, `cache_creation_input_tokens`, and `cache_read_input_tokens`.
+
+Cost estimates use default pricing for Claude models (Opus, Sonnet, Haiku). The pricing accounts for standard input/output tokens as well as cache creation and cache read tokens at their respective rates.
 
 ---
 
