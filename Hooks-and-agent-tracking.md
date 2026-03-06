@@ -1,5 +1,3 @@
-# Hooks and agent tracking
-
 Claude Code lifecycle hooks are the non-cooperative integration channel. They fire after agent actions regardless of whether the agent uses MCP tools. This is the safety net that ensures the audit trail is comprehensive even when agents ignore governance instructions.
 
 ---
@@ -39,6 +37,8 @@ Fires after every tool invocation by any agent.
 | Agent identity | Correlated from `session_id` | Which agent made the call. |
 | Severity | Classified from content | `info`, `warning`, or `critical` based on files and commands. |
 | Gate matches | Pattern matching | Whether any affected files match gate rules. |
+| Token usage | Transcript JSONL | Input, output, and cache tokens consumed by this API call. |
+| Cost estimate | Calculated | Estimated USD cost based on model pricing. |
 
 **Processing flow:**
 
@@ -52,6 +52,8 @@ Fires after every tool invocation by any agent.
 8. Check gate patterns. If a modified file matches a gate's `file_patterns`, log a `gate_triggered` event with `sensitive_needs_review`.
 9. Log a `tool_use` audit event, HMAC-signed and chained.
 10. Record tool duration as a telemetry metric.
+11. **Token usage capture.** Read the Claude Code transcript JSONL (path provided in the hook payload as `transcript_path`) incrementally from a byte offset. Find the assistant message containing the `tool_use_id` for this call. Extract `input_tokens`, `output_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`, and `model`. Insert a `cost_records` row and update session-level token aggregates. Emit `k6s_input_tokens_total`, `k6s_output_tokens_total`, and `k6s_token_cost_usd_total` OTel metrics.
+12. **Transcript ingestion.** If `transcript.store` is `full` or `usage-only`, store new conversation entries in the `transcript_entries` table. Content is processed through PII redaction patterns and thinking-block stripping before storage. In `usage-only` mode, only token metadata is stored (no message content).
 
 ### `SubagentStart`
 
@@ -215,7 +217,7 @@ Claude Code hooks fire **after** tool execution, not before. There is no mechani
 This means:
 
 - **Advisory governance is real-time.** Violations are logged as they happen.
-- **Strict governance is post-hoc.** The change happens first, then Khoregos detects and reverts it (Phase 4, roadmap).
+- **Strict governance is post-hoc.** The change happens first, then Khoregos detects and reverts it.
 - **Interactive blocking (approve/deny before the action) is not possible** with the current Claude Code hook architecture.
 
 All feature design must account for this constraint. Khoregos cannot prevent an agent from writing to a forbidden file. It can only detect the write after it happens and revert it.
