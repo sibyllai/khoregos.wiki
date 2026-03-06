@@ -36,7 +36,7 @@ k6s init --force                      # Overwrite existing configuration.
 k6s init --name my-app                # Set a custom project name.
 k6s init --preset security-strict     # Use a named preset.
 k6s init --list-presets               # List available presets and exit.
-k6s init --preset compliance-soc2 --project-name icrc-pearl
+k6s init --preset compliance-soc2 --project-name acme-corp-project
 ```
 
 **Options:**
