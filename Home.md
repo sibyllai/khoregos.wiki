@@ -1,5 +1,3 @@
-# Khoregos wiki
-
 **Khoregos** (`k6s`) is an enterprise governance layer for Claude Code Agent Teams. It provides audit trails, session persistence, agent boundary enforcement, and compliance tooling for AI-assisted development.
 
 AI coding agents can ship code faster than any team in history. Khoregos exists to make sure that speed doesn't come at the cost of accountability, security, or trust.
@@ -23,13 +21,12 @@ AI coding agents can ship code faster than any team in history. Khoregos exists 
 | [Plugins](Plugins.md)                                       | Writing and registering governance plugins with lifecycle and event hooks.                                   |
 | [Observability](Observability.md)                           | OpenTelemetry traces, Prometheus metrics, and webhook event dispatch.                                        |
 | [Security](Security.md)                                     | HMAC chain integrity, file permissions, input validation, and secrets handling.                              |
-| [Roadmap](Roadmap.md)                                       | Upcoming phases: distribution and ecosystem integration.                                                     |
 
 ---
 
 ## Version
 
-This wiki documents Khoregos **v1.0.0**.
+This wiki documents Khoregos **v1.2.0**.
 
 - **Runtime**: Node.js 18+.
 - **Language**: TypeScript (strict mode, ESM).
