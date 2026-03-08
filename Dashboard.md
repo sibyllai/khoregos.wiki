@@ -14,8 +14,7 @@ k6s team start "implement auth" --dashboard
 
 The dashboard opens in your default browser at `http://localhost:6100`.
 
-
-![k6s-dashboard](https://github.com/user-attachments/assets/2cc3ac33-7f39-4efd-a9b5-71874be62e42)
+![k6s-dashboard](https://github.com/user-attachments/assets/cadd17b0-573a-4e51-830c-572768b72663)
 
 ---
 
