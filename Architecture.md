@@ -23,7 +23,7 @@ This is the **safety net**. Governance does not depend on agent compliance.
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │                         HUMAN OPERATOR                               │
-│                  (CLI, future dashboard, webhooks)                   │
+│                    (CLI, dashboard, webhooks)                        │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
 │  ┌───────────┐   ┌──────────────────────────────────────────────┐    │
@@ -41,6 +41,9 @@ This is the **safety net**. Governance does not depend on agent compliance.
 │                  │  │  Event   │ │  Telemetry (OTel +       │   │    │
 │                  │  │   Bus    │ │  Prometheus)             │   │    │
 │                  │  └──────────┘ └──────────────────────────┘   │    │
+│                  │  ┌──────────────────────────────────────┐    │    │
+│                  │  │      Dashboard (HTTP + SSE)          │    │    │
+│                  │  └──────────────────────────────────────┘    │    │
 │                  │  ┌──────────────────────────────────────┐    │    │
 │                  │  │      SQLite (.khoregos/k6s.db)       │    │    │
 │                  │  └──────────────────────────────────────┘    │    │
@@ -69,10 +72,10 @@ This is the **safety net**. Governance does not depend on agent compliance.
 │                                                                      │
 ├──────────────────────────────────────────────────────────────────────┤
 │                      EXPORT / INTEGRATION                            │
-│  ┌───────────────┐  ┌──────────────┐  ┌──────────────┐               │
-│  │ OpenTelemetry │  │  Prometheus  │  │   Webhooks   │               │
-│  │  (OTLP)       │  │  (/metrics)  │  │  (HTTP POST) │               │
-│  └───────────────┘  └──────────────┘  └──────────────┘               │
+│  ┌───────────────┐ ┌──────────────┐ ┌──────────────┐ ┌─────────────┐ │
+│  │ OpenTelemetry │ │  Prometheus  │ │   Webhooks   │ │  Dashboard  │ │
+│  │  (OTLP)       │ │  (/metrics)  │ │  (HTTP POST) │ │ (HTTP+SSE)  │ │
+│  └───────────────┘ └──────────────┘ └──────────────┘ └─────────────┘ │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -132,6 +135,7 @@ k6s team stop
 | **Cost Estimator**      | Token-to-USD estimation with per-model pricing for Claude Opus, Sonnet, and Haiku.                                                                                   | `src/engine/cost.ts`             |
 | **Transcript Store**    | Conversation transcript ingestion with PII redaction and thinking-block stripping.                                                                                   | `src/engine/transcript-store.ts` |
 | **Redaction Engine**    | Two-pass PII redaction: configurable regex patterns + NER via [compromise](https://www.npmjs.com/package/compromise) for person names, locations, and organizations. | `src/engine/redaction.ts`        |
+| **Dashboard Server**    | Built-in HTTP server with SSE live updates, REST API, and self-contained HTML template for real-time audit visualization.                                             | `src/engine/dashboard.ts`        |
 | **Daemon Manager**      | State file management, CLAUDE.md injection, MCP/hook registration.                                                                                                   | `src/daemon/manager.ts`          |
 | **SQLite Store**        | Schema-validated database wrapper with WAL mode.                                                                                                                     | `src/store/db.ts`                |
 | **Migrations**          | Database schema versioning (currently v7).                                                                                                                           | `src/store/migrations.ts`        |
@@ -168,7 +172,3 @@ PRAGMA synchronous=FULL;
 | MCP SDK           | @modelcontextprotocol/sdk        | Official Anthropic SDK for Model Context Protocol.                      |
 | Glob matching     | picomatch                        | Fast, gitignore-compatible pattern matching.                            |
 | File watching     | chokidar                         | Cross-platform filesystem observation.                                  |
-| Telemetry         | @opentelemetry/\*                | Industry-standard observability instrumentation.                        |
-| NER               | compromise                       | NER-based PII redaction for person names, locations, and organizations. |
-| LLM observability | langfuse                         | Session traces, agent spans, and generation events for LLM monitoring.  |
-| IDs               | ULID                             | Sortable, unique, no coordination required.                             |
