@@ -18,7 +18,9 @@ Without observability, these questions are only answerable by manually running C
 
 ## OpenTelemetry
 
-Khoregos uses the OpenTelemetry SDK for both traces and metrics. OpenTelemetry is the universal adapter: data exported via OTLP can be consumed by Grafana, Jaeger, Tempo, LangFuse, Datadog, and any other OTLP-compatible backend.
+Khoregos uses the OpenTelemetry SDK for both traces and metrics. OpenTelemetry is the universal adapter: data exported via OTLP can be consumed by Grafana, Jaeger, Tempo, Datadog, and any other OTLP-compatible backend.
+
+For LLM-native observability (prompt/completion traces, token usage, cost per generation), see the [Langfuse](#langfuse) section below.
 
 ### Configuration
 
@@ -127,6 +129,63 @@ groups:
 
 ---
 
+## Langfuse
+
+[Langfuse](https://langfuse.com) is an LLM-native observability platform. While OpenTelemetry exports generic traces and metrics, Langfuse understands LLM concepts: prompts, completions, token usage, cost, and model selection. When enabled, Khoregos sends structured data that maps directly to Langfuse's data model.
+
+### Configuration
+
+```yaml
+observability:
+  langfuse:
+    enabled: true
+    # SECURITY: NEVER hardcode keys. Always use env var references.
+    secret_key: "$LANGFUSE_SECRET_KEY"
+    public_key: "$LANGFUSE_PUBLIC_KEY"
+    base_url: "https://cloud.langfuse.com"  # Override for self-hosted.
+    flush_at: 15          # Batch size before flush.
+    flush_interval: 5000  # ms between flushes.
+```
+
+When `enabled` is `false` (the default), no Langfuse SDK is initialized and there is zero overhead.
+
+### What gets sent
+
+| Langfuse concept | When created | Data included |
+|---|---|---|
+| **Trace** | `team start` / `team resume` | Session ID, objective, operator, git branch/SHA, k6s version. |
+| **Span** | `subagent-start` hook | Agent ID, agent name, role. Ended on `subagent-stop`. |
+| **Generation** | `post-tool-use` hook (with token usage) | Tool name, model, input/output tokens, cache tokens, estimated cost in USD. |
+| **Event** | `post-tool-use` hook (gate triggers) | Gate rule name, affected file path. |
+| **Score** | `team stop` | `total_cost_usd` — session-level cumulative cost. |
+
+Generations are nested under agent spans when agent identity is known. In single-agent sessions, they nest directly under the session trace.
+
+### Security
+
+- **API keys must use `$ENV_VAR` references.** Khoregos checks for hardcoded secrets on `team start`, `team stop`, and `team resume`, and prints a warning if detected.
+- **Keys are redacted** in database config snapshots (stored as `[REDACTED]`).
+- **Tool inputs/outputs** sent to Langfuse use the same truncation as audit events (2,000 characters).
+
+### Self-hosted Langfuse
+
+Override `base_url` to point at your self-hosted instance:
+
+```yaml
+observability:
+  langfuse:
+    enabled: true
+    secret_key: "$LANGFUSE_SECRET_KEY"
+    public_key: "$LANGFUSE_PUBLIC_KEY"
+    base_url: "https://langfuse.internal.example.com"
+```
+
+### Short-lived process handling
+
+Hook handlers are short-lived CLI processes. The Langfuse client flushes pending events and shuts down at the end of every hook invocation to ensure data is not lost when the process exits. The `flush_at` and `flush_interval` settings control batching behavior for longer-lived processes (like `team start --run`).
+
+---
+
 ## Webhooks
 
 Khoregos can dispatch HTTP POST requests to configured endpoints when specific events occur.
@@ -160,62 +219,3 @@ Each webhook POST contains a JSON payload with the audit event data and session 
     "eventType": "gate_triggered",
     "sessionId": "01JAB...",
     "agentId": "01JAB...",
-    "action": "Sensitive file modified: Security File Changes — src/auth/config.ts",
-    "severity": "warning"
-  },
-  "session": {
-    "sessionId": "01JAB...",
-    "traceId": "9f07b3e0-56fe-4dc1-997a-a0d4ec880fe5"
-  },
-  "timestamp": "2026-02-20T14:30:00Z"
-}
-```
-
-### Request signing
-
-If a `secret` is configured, the webhook request includes an `X-K6s-Signature` header containing an HMAC-SHA256 signature of the request body. The receiving endpoint can verify this signature to confirm the request came from Khoregos.
-
-### Retry policy
-
-Webhook delivery uses 3 total attempts with exponential backoff delays of 1 second and 4 seconds between attempts.
-
-### Delivery semantics
-
-- Dispatch is fire-and-forget from the audit logger and never blocks event persistence.
-- Delivery errors are caught and logged to stderr so webhook failures do not crash the process.
-- In short-lived hook subprocesses, retries still run in-process and can add latency before the hook exits.
-
-### Use cases
-
-| Integration | Events to subscribe | Purpose |
-|-------------|-------------------|---------|
-| Slack. | `gate_triggered`, `boundary_violation`. | Notify team when sensitive changes occur. |
-| PagerDuty. | `boundary_violation` (critical). | Alert on-call when boundaries are breached. |
-| CI/CD pipeline. | `session_complete`. | Trigger a build/test after an agent session completes. |
-| SIEM. | All events. | Feed the full audit stream into security information management. |
-
----
-
-## Telemetry diagnostics
-
-Khoregos includes diagnostic commands for verifying observability configuration:
-
-### Smoke test
-
-```bash
-k6s telemetry smoke
-```
-
-Verifies that OpenTelemetry and Prometheus are configured correctly by emitting test spans and metrics.
-
-### Standalone serve
-
-```bash
-k6s telemetry serve
-```
-
-Starts the telemetry daemon standalone, useful for debugging metric export without running a full session.
-
----
-
-## Performance considerations
