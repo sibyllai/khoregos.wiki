@@ -26,7 +26,7 @@ AI coding agents can ship code faster than any team in history. Khoregos exists 
 
 ## Version
 
-This wiki documents Khoregos **v1.2.0**.
+This wiki documents Khoregos **v1.4.0**.
 
 - **Runtime**: Node.js 18+.
 - **Language**: TypeScript (strict mode, ESM).
