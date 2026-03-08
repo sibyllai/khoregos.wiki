@@ -103,6 +103,11 @@ observability:
     #     - "boundary_violation"
     #   secret: "$K6S_WEBHOOK_SECRET"
 
+dashboard:
+  port: 6100 # HTTP port for the real-time audit dashboard.
+  host: localhost # Host to bind to.
+  open_browser: true # Auto-open browser when launching the dashboard.
+
 transcript:
   store: 'off' # "full", "usage-only", or "off"
   strip_thinking: true # Remove <thinking> blocks before storage.
@@ -264,6 +269,18 @@ Opt-in LLM observability via [Langfuse](https://langfuse.com). When enabled, Kho
 | Generation       | Tool use        | Each tool call with model, token usage, and cost. |
 | Event            | Audit event     | Boundary violations, gate triggers, and other governance events. |
 | Score            | Cost total      | Session-level total cost in USD. |
+
+### `dashboard`
+
+Configuration for the built-in real-time audit dashboard. See [Dashboard](Dashboard.md) for full documentation.
+
+| Field          | Type    | Default       | Description                                     |
+| -------------- | ------- | ------------- | ----------------------------------------------- |
+| `port`         | number  | `6100`        | HTTP port for the dashboard server.             |
+| `host`         | string  | `"localhost"` | Host to bind to.                                |
+| `open_browser` | boolean | `true`        | Automatically open the browser on launch.       |
+
+CLI flags (`--port`, `--host`, `--no-open`) override these values when using `k6s dashboard`.
 
 ### `transcript`
 
