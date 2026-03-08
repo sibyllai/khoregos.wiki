@@ -118,17 +118,34 @@ Even after allowlist validation, identifiers are checked against a strict regex 
 
 ## Secrets handling
 
-### Webhook secrets
+### Environment variable resolution
 
-Webhook secrets in `k6s.yaml` support environment variable references:
+All secrets in `k6s.yaml` support environment variable references. If a value starts with `$`, Khoregos resolves it from `process.env` at runtime:
 
 ```yaml
-webhooks:
-  - url: "https://hooks.slack.com/..."
-    secret: "$K6S_WEBHOOK_SECRET"
+observability:
+  langfuse:
+    secret_key: "$LANGFUSE_SECRET_KEY"
+    public_key: "$LANGFUSE_PUBLIC_KEY"
+  webhooks:
+    - url: "https://hooks.slack.com/..."
+      secret: "$K6S_WEBHOOK_SECRET"
 ```
 
-The `$` prefix causes Khoregos to resolve the value from `process.env` at runtime instead of reading it from the file. This avoids storing secrets in plain text.
+**Never hardcode API keys or secrets in `k6s.yaml`.** The config file is meant to be committed to version control.
+
+### Hardcoded secret detection
+
+Khoregos scans the config on `team start`, `team stop`, and `team resume` for secrets that do not use `$ENV_VAR` references. When detected, a warning is printed:
+
+```
+⚠ Security: observability.langfuse.secret_key appears to be hardcoded.
+  Use an environment variable reference (e.g. "$LANGFUSE_SECRET_KEY") instead.
+```
+
+This check covers:
+- `observability.langfuse.secret_key` and `public_key`
+- `observability.webhooks[].secret`
 
 ### Webhook request signing
 
@@ -142,15 +159,30 @@ If no `secret` is configured, Khoregos intentionally omits `X-K6s-Signature`.
 
 ### Config snapshots
 
-When session configuration is stored in the database (for audit purposes), webhook secrets are redacted:
+When session configuration is stored in the database (for audit purposes), all secrets are redacted:
 
 ```json
 {
+  "langfuse": { "enabled": true, "secret_key": "[REDACTED]", "public_key": "[REDACTED]" },
   "webhooks": [{ "url": "...", "secret": "[REDACTED]" }]
 }
 ```
 
-The `sanitizeConfigForStorage()` function performs this redaction.
+The `sanitizeConfigForStorage()` function performs this redaction for both Langfuse keys and webhook secrets.
+
+### Transcript PII redaction
+
+When `transcript.store` is set to `full`, message content passes through a two-pass redaction pipeline before storage:
+
+1. **Thinking blocks** are stripped (replaced with `[thinking block removed]`) when `strip_thinking` is `true` (default).
+2. **Content truncation** at `max_content_length` (default 50,000 chars) prevents excessive storage.
+3. **Regex PII patterns** (email, phone, SSN, credit card, API keys) are replaced with placeholder tokens like `[EMAIL]`, `[PHONE]`, etc.
+4. **NER-based redaction** via [compromise](https://www.npmjs.com/package/compromise) detects person names (`[PERSON]`), locations (`[LOCATION]`), and organizations (`[ORG]`) that structured regex patterns miss. This can be disabled with `ner_redaction: false`.
+5. Entries that had content redacted are flagged with `redacted: true` in the database.
+
+For maximum data minimization, use `transcript.store: "usage-only"` to capture only token counts and model metadata without any message content. Use `transcript.store: "off"` (default) to disable transcript storage entirely.
+
+Custom redaction patterns can be added via the `redaction_patterns` array in `k6s.yaml`. Each pattern needs a `name`, a `pattern` (regex string), and a `replacement` string.
 
 ### Signing key
 
