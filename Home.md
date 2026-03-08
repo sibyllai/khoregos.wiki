@@ -19,7 +19,7 @@ AI coding agents can ship code faster than any team in history. Khoregos exists 
 | [MCP integration](MCP-integration.md)                       | The governance tools and resources exposed to agents through the Model Context Protocol.                     |
 | [Hooks and agent tracking](Hooks-and-agent-tracking.md)     | How Claude Code lifecycle hooks feed the audit trail and correlate agent identity.                           |
 | [Plugins](Plugins.md)                                       | Writing and registering governance plugins with lifecycle and event hooks.                                   |
-| [Observability](Observability.md)                           | OpenTelemetry traces, Prometheus metrics, and webhook event dispatch.                                        |
+| [Observability](Observability.md)                           | OpenTelemetry traces, Prometheus metrics, Langfuse LLM observability, and webhook event dispatch.            |
 | [Security](Security.md)                                     | HMAC chain integrity, file permissions, input validation, and secrets handling.                              |
 
 ---
