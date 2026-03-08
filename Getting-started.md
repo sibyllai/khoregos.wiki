@@ -124,6 +124,14 @@ k6s audit show --type tool_use
 # Live-stream events as they happen.
 k6s audit tail
 
+# View token usage and costs.
+k6s cost show
+k6s cost show --by-agent
+
+# View stored conversation transcripts.
+k6s audit transcript
+k6s audit transcript --role user --json
+
 # Export the full trail.
 k6s audit export --format json
 k6s audit export --format csv
@@ -198,5 +206,7 @@ k6s session context <session-id>
 
 - **Customize boundaries** for your project. See [Configuration](Configuration.md).
 - **Understand the audit trail** in depth. See [Audit trail](Audit-trail.md).
-- **Set up observability** with Prometheus or OpenTelemetry. See [Observability](Observability.md).
+- **Review token usage and costs** with `k6s cost show`. See [CLI reference](CLI-reference.md).
+- **Enable conversation transcript storage** with the `transcript` config section. See [Configuration](Configuration.md).
+- **Set up observability** with Prometheus, OpenTelemetry, or Langfuse. See [Observability](Observability.md).
 - **Understand the architecture**. See [Architecture](Architecture.md).
