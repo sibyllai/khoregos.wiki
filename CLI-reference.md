@@ -106,9 +106,10 @@ k6s team start "implement user authentication with OAuth2"
 
 **Options:**
 
-| Flag    | Description                                               |
-| ------- | --------------------------------------------------------- |
-| `--run` | Also launch Claude Code with the objective as the prompt. |
+| Flag          | Description                                               |
+| ------------- | --------------------------------------------------------- |
+| `--run`       | Also launch Claude Code with the objective as the prompt. |
+| `--dashboard` | Launch the real-time audit dashboard in the background.   |
 
 **What it does:**
 
@@ -137,7 +138,7 @@ Stop the current session.
 k6s team stop
 ```
 
-Marks the session as completed, calls plugin `onSessionStop` hooks, removes the daemon state file, and logs a `session_complete` event. If the Claude Code plugin is not installed, also unregisters hooks and MCP server from `.claude/settings.json`.
+Marks the session as completed, calls plugin `onSessionStop` hooks, removes the daemon state file, stops the dashboard daemon (if running), and logs a `session_complete` event. If the Claude Code plugin is not installed, also unregisters hooks and MCP server from `.claude/settings.json`.
 
 ### `k6s team resume [session-id]`
 
@@ -472,6 +473,31 @@ Delete a session and its associated data.
 ```bash
 k6s session delete 01JABCDEF123456789
 ```
+
+---
+
+## Dashboard command
+
+### `k6s dashboard`
+
+Launch the real-time audit dashboard in the browser. See [Dashboard](Dashboard.md) for full details.
+
+```bash
+k6s dashboard
+k6s dashboard --port 8080 --session latest
+k6s dashboard --no-open --session 01JABCDEF123
+```
+
+**Options:**
+
+| Flag              | Default     | Description                                      |
+| ----------------- | ----------- | ------------------------------------------------ |
+| `-p, --port <N>`  | `6100`      | HTTP port.                                       |
+| `-H, --host <H>`  | `localhost` | Host to bind to.                                 |
+| `--no-open`       | —           | Do not open browser automatically.               |
+| `-s, --session <id>` | `latest` | Session ID to display. Resolves active or latest. |
+
+The command blocks until Ctrl+C. To run the dashboard as a background daemon alongside a session, use `k6s team start --dashboard` instead.
 
 ---
 
