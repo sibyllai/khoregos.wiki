@@ -14,6 +14,9 @@ k6s team start "implement auth" --dashboard
 
 The dashboard opens in your default browser at `http://localhost:6100`.
 
+
+![k6s-dashboard](https://github.com/user-attachments/assets/2cc3ac33-7f39-4efd-a9b5-71874be62e42)
+
 ---
 
 ## How it works
@@ -29,6 +32,7 @@ The dashboard is a single `node:http` server with no framework dependencies. It 
 | `/api/cost` | GET | Cost summary, breakdown by model and agent. |
 | `/api/agents` | GET | Agent list with state and tool call counts. |
 | `/api/review` | GET | Sensitive review items (gate triggers + boundary violations). |
+| `/api/transcript` | GET | Transcript entries with optional `role` filter and `limit`. |
 | `/api/push` | POST | Receive events from hooks for immediate SSE broadcast. |
 
 ### Two delivery paths
@@ -106,7 +110,7 @@ The dashboard matches the Khoregos website's dark-first design language:
 ### Layout
 
 - **Header:** Session ID, status badge (live/reconnecting), duration timer, session selector, theme toggle, JSON/CSV export buttons.
-- **Filter bar:** Event type, severity, agent dropdown, text search, column visibility toggles (Time, Agent, Files), auto-scroll toggle.
+- **Filter bar:** Event type, severity, agent dropdown, text search, column visibility toggles (Time, Agent, Files), transcript toggle, auto-scroll toggle.
 - **Timeline sparkline:** SVG chart showing events per minute over the last 30 minutes.
 - **Main grid:** Audit trail table (primary) + sidebar (cost summary, agent cards, sensitive review panel).
 
@@ -125,6 +129,17 @@ Shows each agent with a status dot (green = active, gray = completed), name, and
 ### Sensitive review panel
 
 Filters `gate_triggered` and `boundary_violation` events. Groups by file path with amber left-border highlight. Each item shows the rule name and triggering file.
+
+### Transcript panel
+
+A **Transcript** checkbox on the filter bar toggles a panel showing the conversation transcript for the current session. Entries display:
+
+- **Role badge** (user = blue, assistant = green) with model name.
+- **Timestamp** and **token counts** (input/output).
+- **Redacted badge** for entries where content was redacted.
+- **Content** (collapsed by default for long entries).
+
+The transcript is fetched lazily on first toggle and the visibility preference is persisted in `localStorage`. If transcript storage is disabled in the project config, the panel shows an empty state.
 
 ### Auto-scroll
 
@@ -169,5 +184,5 @@ The dashboard process is stateless beyond its SSE client map and dedup set. All 
 
 - The dashboard binds to `localhost` by default. It is not designed for public-facing deployment.
 - All data rendered in the browser is escaped via DOM `textContent` methods (no raw HTML injection).
-- CORS headers are set to `*` for localhost development convenience.
+- No CORS headers are set — the dashboard is same-origin only, preventing cross-origin exfiltration of audit data.
 - The `/api/push` endpoint accepts JSON up to 64 KB. Larger payloads are rejected with HTTP 413.
