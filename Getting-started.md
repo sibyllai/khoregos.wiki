@@ -105,6 +105,19 @@ Every tool invocation Claude makes is now automatically captured in the audit tr
 
 ## 4. Inspect what happened
 
+### Real-time dashboard
+
+For a visual, real-time view of governance events, launch the dashboard:
+
+```bash
+k6s dashboard                                # Standalone.
+k6s team start "objective" --dashboard       # Or alongside a session.
+```
+
+The dashboard opens at `http://localhost:6100` with live-updating audit events, cost tracking, agent status, and a sensitive review panel. See [Dashboard](Dashboard.md) for details.
+
+### CLI inspection
+
 While the session is running or after it completes:
 
 ```bash
@@ -208,5 +221,6 @@ k6s session context <session-id>
 - **Understand the audit trail** in depth. See [Audit trail](Audit-trail.md).
 - **Review token usage and costs** with `k6s cost show`. See [CLI reference](CLI-reference.md).
 - **Enable conversation transcript storage** with the `transcript` config section. See [Configuration](Configuration.md).
+- **Use the real-time dashboard** for visual session monitoring. See [Dashboard](Dashboard.md).
 - **Set up observability** with Prometheus, OpenTelemetry, or Langfuse. See [Observability](Observability.md).
 - **Understand the architecture**. See [Architecture](Architecture.md).
