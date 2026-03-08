@@ -125,6 +125,7 @@ k6s team stop
 | **Signing Engine**      | HMAC-SHA256 key management, chain computation, verification.                                                                                                         | `src/engine/signing.ts`          |
 | **Event Bus**           | In-process pub/sub for internal event routing.                                                                                                                       | `src/engine/events.ts`           |
 | **Telemetry**           | OpenTelemetry SDK initialization, Prometheus metrics, OTLP export.                                                                                                   | `src/engine/telemetry.ts`        |
+| **Langfuse**            | LLM observability: session traces, agent spans, tool-use generations with token usage and cost.                                                                      | `src/engine/langfuse.ts`         |
 | **MCP Server**          | Governance tools exposed to agents via Model Context Protocol.                                                                                                       | `src/mcp/server.ts`              |
 | **Filesystem Watcher**  | File change monitoring, gate pattern matching via chokidar.                                                                                                          | `src/watcher/fs.ts`              |
 | **Transcript Reader**   | Incremental JSONL parser for Claude Code transcripts. Extracts token usage per tool call.                                                                            | `src/engine/transcript.ts`       |
@@ -169,6 +170,5 @@ PRAGMA synchronous=FULL;
 | File watching     | chokidar                         | Cross-platform filesystem observation.                                  |
 | Telemetry         | @opentelemetry/\*                | Industry-standard observability instrumentation.                        |
 | NER               | compromise                       | NER-based PII redaction for person names, locations, and organizations. |
+| LLM observability | langfuse                         | Session traces, agent spans, and generation events for LLM monitoring.  |
 | IDs               | ULID                             | Sortable, unique, no coordination required.                             |
-| Config format     | YAML                             | Human-readable, matches Claude Code conventions.                        |
-| Output            | chalk + cli-table3               | Colored terminal output and formatted tables.                           |
