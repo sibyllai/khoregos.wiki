@@ -21,6 +21,6 @@
 
 **Operations**
 
+- [Dashboard](Dashboard)
 - [Observability](Observability)
 - [Security](Security)
-- [Roadmap](Roadmap)
