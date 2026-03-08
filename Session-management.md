@@ -70,6 +70,7 @@ Each session stores the following metadata:
 
 ```bash
 k6s team start "implement user authentication with OAuth2"
+k6s team start "implement auth" --dashboard  # Also launch the real-time dashboard.
 ```
 
 This triggers the following sequence:
@@ -235,4 +236,3 @@ Each agent record contains:
 | `boundary_config` | Snapshot of the agent's boundary rules. |
 | `claude_session_id` | Claude Code's internal session ID, used for event correlation. |
 
-Agent correlation is critical for audit attribution. The `post-tool-use` hook receives a `session_id` from Claude Code and maps it to the correct agent record. This is how Khoregos knows that "frontend-dev modified Login.tsx" rather than logging "unknown agent modified Login.tsx."
