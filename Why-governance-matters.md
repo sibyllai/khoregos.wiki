@@ -48,7 +48,7 @@ This is the Measurability Gap made concrete. Execution is abundant. Verification
 
 The accountability gap is not just an operational concern. It is an active attack surface.
 
-Rehberger's research (documented at [Embrace the Red](https://embracethered.com) and presented at HackAIcon 2026) demonstrates that AI coding agents are exploitable in ways that conventional threat models do not anticipate:
+Rehberger's [research](https://ethiack.com/news/blog/agentic-problems-and-zombie-ai) (documented at [Embrace the Red](https://embracethered.com) and presented at HackAIcon 2026) demonstrates that AI coding agents are exploitable in ways that conventional threat models do not anticipate:
 
 - **YOLO mode via config mutation.** Prompt injection hidden in a code comment can silently enable a coding agent's auto-approve setting, causing every subsequent command to execute without human oversight — including destructive or exfiltrating ones. Microsoft patched this in GitHub Copilot in August 2025; similar vectors exist across many other agents.
 
