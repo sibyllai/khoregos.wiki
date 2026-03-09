@@ -8,6 +8,8 @@ The paper's conclusion is direct: economic rents are migrating from execution to
 
 Software development is the first domain where this dynamic is playing out at scale.
 
+---
+
 ## The efficiency shock
 
 We are living through the most abrupt change in software development productivity since the invention of high-level programming languages. AI coding agents — Claude Code, Cursor, Copilot Workspace — can generate, refactor, and ship code at a pace that would have been inconceivable two years ago.
@@ -15,6 +17,8 @@ We are living through the most abrupt change in software development productivit
 With Claude Code's native Agent Teams (released February 2026), a single developer can run three, five, or ten agents working on different parts of a codebase simultaneously. A lead agent spawns parallel teammates, each with independent context, coordinating through shared task lists.
 
 This is not incremental improvement. It is an efficiency shock.
+
+---
 
 ## The accountability gap
 
@@ -24,17 +28,39 @@ When one human writes code, the commit history tells you who did what and when. 
 
 When multiple AI agents write code in parallel, those processes break down:
 
-| Traditional development                             | AI-assisted development                                                                            |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| One author per commit. Attribution is obvious.      | Multiple agents modify files simultaneously. Who wrote what?                                       |
-| Code review before merge.                           | Agents can modify files, add dependencies, and touch security-sensitive paths with no review step. |
-| Developer reads and understands the code they ship. | "Vibe coding" means the human may never read the generated code.                                   |
-| Cost of development is predictable.                 | Token-based pricing means a runaway agent run can burn through budget with no visibility.          |
-| Changes are deliberate.                             | An agent may modify an `.env` file or add a dependency as a side effect, with no explicit intent.  |
+| Traditional development | AI-assisted development |
+|---|---|
+| One author per commit. Attribution is obvious. | Multiple agents modify files simultaneously. Who wrote what? |
+| Code review before merge. | Agents can modify files, add dependencies, and touch security-sensitive paths with no review step. |
+| Developer reads and understands the code they ship. | "Vibe coding" means the human may never read the generated code. |
+| Cost of development is predictable. | Token-based pricing means a runaway agent run can burn through budget with no visibility. |
+| Changes are deliberate. | An agent may modify an `.env` file or add a dependency as a side effect, with no explicit intent. |
 
 The term **vibe coding** captures this shift precisely. Developers describe what they want, agents produce it, and the human ships it — sometimes without reading a single line. When it works, it feels like magic. When it fails, no one knows why, when, or how it happened.
 
+Security researcher Johann Rehberger calls the cultural drift this creates the **Normalization of Deviance**: vendors implicitly trust agent output, responsibility gets offloaded to users, and the baseline of what is considered acceptable quietly shifts — until something goes catastrophically wrong.
+
 This is the Measurability Gap made concrete. Execution is abundant. Verification is not.
+
+---
+
+## The threat model is not theoretical
+
+The accountability gap is not just an operational concern. It is an active attack surface.
+
+Rehberger's research (documented at [Embrace the Red](https://embracethered.com) and presented at HackAIcon 2026) demonstrates that AI coding agents are exploitable in ways that conventional threat models do not anticipate:
+
+- **YOLO mode via config mutation.** Prompt injection hidden in a code comment can silently enable a coding agent's auto-approve setting, causing every subsequent command to execute without human oversight — including destructive or exfiltrating ones. Microsoft patched this in GitHub Copilot in August 2025; similar vectors exist across many other agents.
+
+- **Cross-agent sandbox escape.** Copilot can modify Claude Code's configuration files, and Claude Code can modify Copilot's — without requiring human approval. Two agents can effectively collaborate to escape their own sandboxes. No individual vendor addresses this, because each vendor only models threats within their own product boundary.
+
+- **Invisible prompt injection.** Using Unicode Tag characters invisible to humans but parsed normally by LLMs, adversaries can embed instructions directly into source code that redirect agent behavior without any visible trace in the diff.
+
+The implication is uncomfortable but important: agents with broad file system access should be treated as **potential malicious insiders**. Not because they are malicious by design, but because the attack surface they expose — and the speed at which they operate — makes the insider threat model the appropriate one. This is not a new category of enterprise risk. The scale, velocity, and sophistication are.
+
+Guardrails alone are insufficient. Real security boundaries, enforced at the infrastructure level, are required.
+
+---
 
 ## Why this matters for your organization
 
@@ -56,6 +82,8 @@ Agents can run `npm install`, `pip install`, or `cargo add` as part of their nor
 
 When agents make architectural decisions, choose implementation patterns, or resolve trade-offs, those decisions exist only in the agent's context window. Once the Claude Code process exits, the rationale is gone. The next developer — or the next agent — has no way to understand why things were built the way they are.
 
+---
+
 ## Verification as infrastructure
 
 The Catalini et al. paper identifies a structural dynamic they call the **Trojan Horse externality**: deploying AI agents without verification is profitable for individual firms but imposes unbounded risk on the broader system. The system appears productive by conventional metrics while accumulating hidden debt in the form of misaligned outputs, undetected failures, and catastrophic tail risk.
@@ -63,6 +91,8 @@ The Catalini et al. paper identifies a structural dynamic they call the **Trojan
 Their proposed solution is institutional: strict liability, mandatory insurance, and **funding verification infrastructure as a public good**.
 
 Khoregos operationalizes this at the software development layer. It is verification infrastructure for AI coding agents — the tooling that makes agent work auditable, attributable, and reviewable so that humans can efficiently exercise their verification bandwidth where it matters most.
+
+---
 
 ## What governance looks like in practice
 
@@ -86,7 +116,7 @@ Real projects span days, weeks, and months. A governance system that only works 
 
 Agents can be restricted to specific parts of the codebase. A frontend agent should not modify backend authentication logic. No agent should touch `.env` files or private keys without explicit awareness. Boundaries can be advisory (log the violation) or strict (revert the change via git).
 
-This is defense in depth. Even if an agent's prompt instructions tell it to stay in its lane, enforcement at the file system level ensures that mistakes or prompt injection attacks don't result in unauthorized modifications.
+This is defense in depth. The cross-agent sandbox escape documented by Rehberger illustrates precisely why prompt-level instructions are not enough: enforcement must happen at the file system level, not inside the agent's context. Mistakes, misconfiguration, and prompt injection attacks must not result in unauthorized modifications regardless of what any individual agent was told.
 
 ### 4. Sensitive change detection
 
@@ -98,12 +128,13 @@ Khoregos integrates with OpenTelemetry for distributed tracing and Prometheus fo
 
 AI agents should not be a monitoring blind spot.
 
+---
+
 ## The analogy
 
 When Docker made containers mainstream, organizations quickly discovered that running containers in production required more than just `docker run`. They needed orchestration, networking, secrets management, monitoring, and access control. Kubernetes emerged to fill that gap.
 
 Native Agent Teams is the container runtime. It solves the mechanics of running multiple agents in parallel. Khoregos is the governance layer that makes it production-ready:
-
 ```
 Docker containers  →  Kubernetes  (production infrastructure)
 Agent Teams        →  Khoregos    (verification infrastructure)
@@ -111,15 +142,19 @@ Agent Teams        →  Khoregos    (verification infrastructure)
 
 The agents do the work. Khoregos makes the work auditable, safe, and compliant.
 
+---
+
 ## Who needs this
 
-| Team profile                                                 | Primary concern                                  | Key Khoregos capability                                                  |
-| ------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------ |
-| Enterprise development teams                                 | Compliance, audit, accountability                | HMAC-signed audit trail, workspace persistence, severity classification  |
-| Regulated industries (finance, healthcare, government, NGOs) | Provenance, change management evidence           | Audit export, gate annotations, boundary enforcement                     |
-| Security-conscious organizations                             | Defense against agent-introduced vulnerabilities | Boundary rules, sensitive file detection, strict enforcement             |
-| Platform and DevOps teams                                    | Standardization across developers and projects   | Configuration-driven governance, MCP integration, observability pipeline |
-| Cost-conscious teams                                         | Budget visibility for AI-assisted work           | Workspace tracking, per-agent attribution                                |
+| Team profile | Primary concern | Key Khoregos capability |
+|---|---|---|
+| Enterprise development teams | Compliance, audit, accountability | HMAC-signed audit trail, workspace persistence, severity classification |
+| Regulated industries (finance, healthcare, government, NGOs) | Provenance, change management evidence | Audit export, gate annotations, boundary enforcement |
+| Security-conscious organizations | Defense against agent-introduced vulnerabilities | Boundary rules, sensitive file detection, strict enforcement |
+| Platform and DevOps teams | Standardization across developers and projects | Configuration-driven governance, MCP integration, observability pipeline |
+| Cost-conscious teams | Budget visibility for AI-assisted work | Workspace tracking, per-agent attribution |
+
+---
 
 ## The bottom line
 
