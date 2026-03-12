@@ -1,8 +1,8 @@
 ## Design philosophy
 
-Khoregos is built on a single guiding constraint: **never patch or monkey-patch Claude Code**. Anthropic's internals are not a stable API. Any integration that hooks into private interfaces will break without notice. Instead, Khoregos uses three durable, public integration surfaces.
+Khoregos is built on a single guiding constraint: **never patch or monkey-patch Claude Code**. Anthropic's internals are not a stable API. Any integration that hooks into private interfaces will break without notice. Instead, Khoregos uses two durable, public integration surfaces, with a third pending approval.
 
-## Three integration surfaces
+## Integration surfaces
 
 ### 1. MCP server (cooperative)
 
@@ -14,9 +14,11 @@ Claude Code fires lifecycle hooks after agent actions: `post-tool-use`, `subagen
 
 This is the **safety net**. Governance does not depend on agent compliance.
 
-### 3. Filesystem observation (lifecycle)
+### 3. Claude Code plugin (coming soon)
 
-`k6s team start` manages the session lifecycle by injecting governance rules into `.claude/CLAUDE.md`, registering the MCP server and hooks in `.claude/settings.json`, and creating the daemon state file. `k6s team stop` cleans up. This is the **lifecycle** channel.
+A native Claude Code plugin is pending marketplace review. Once approved, it will package hooks, MCP server registration, a governance skill, and slash commands into a two-command install — replacing the manual lifecycle management currently handled by `k6s team start`.
+
+Until then, `k6s team start` manages the session lifecycle directly: injecting governance rules into `.claude/CLAUDE.md`, registering the MCP server and hooks in `.claude/settings.json`, and creating the daemon state file. `k6s team stop` cleans up.
 
 ## System architecture
 
@@ -170,5 +172,3 @@ PRAGMA synchronous=FULL;
 | Schema validation | Zod                              | Runtime type validation for all external input.                         |
 | Database          | SQLite via better-sqlite3        | Synchronous bindings, excellent performance, zero setup.                |
 | MCP SDK           | @modelcontextprotocol/sdk        | Official Anthropic SDK for Model Context Protocol.                      |
-| Glob matching     | picomatch                        | Fast, gitignore-compatible pattern matching.                            |
-| File watching     | chokidar                         | Cross-platform filesystem observation.                                  |
