@@ -1,3 +1,5 @@
+# Khoregos wiki
+
 **Khoregos** (`k6s`) is an enterprise governance layer for Claude Code Agent Teams. It provides audit trails, session persistence, agent boundary enforcement, and compliance tooling for AI-assisted development.
 
 AI coding agents can ship code faster than any team in history. Khoregos exists to make sure that speed doesn't come at the cost of accountability, security, or trust.
@@ -6,8 +8,8 @@ AI coding agents can ship code faster than any team in history. Khoregos exists 
 
 ## Quick navigation
 
-| Page                                                        | What you will find                                                                                           |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Page                                                     | What you will find                                                                                           |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | [Why governance matters](Why-governance-matters)         | The case for structured oversight in the age of AI coding. Start here if you need to understand the problem. |
 | [Getting started](Getting-started)                       | Install, initialize, and run your first governed session in under five minutes.                              |
 | [Architecture](Architecture)                             | System design, integration strategy, and how Khoregos connects to Claude Code without patching it.           |
@@ -26,9 +28,9 @@ AI coding agents can ship code faster than any team in history. Khoregos exists 
 
 ## Version
 
-This wiki documents Khoregos **v1.5.0**.
+This wiki documents Khoregos **v1.6.1**.
 
-- **Runtime**: Node.js 18+.
+- **Runtime**: Node.js 20+.
 - **Language**: TypeScript (strict mode, ESM).
 - **Database**: SQLite via `better-sqlite3`.
 - **License**: MIT.
