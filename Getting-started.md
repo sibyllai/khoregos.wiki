@@ -2,14 +2,14 @@ This guide takes you from zero to a governed Claude Code session in under five m
 
 ## Prerequisites
 
-- **Node.js 18+** installed.
+- **Node.js 20+** installed.
 - **Claude Code** installed and authenticated.
 - A project directory that is a **git repository** (Khoregos uses git context for audit enrichment).
 
 ## 1. Install the CLI
 
 ```bash
-npm install -g khoregos
+npm install -g @sibyllai/khoregos
 ```
 
 Verify:
@@ -20,16 +20,18 @@ k6s --version
 
 The `k6s` binary is required — all hooks and the MCP server invoke it under the hood.
 
-### Add the Claude Code plugin (recommended)
+### Claude Code plugin (coming soon)
 
-The plugin automates hook and MCP server registration, adds a governance skill for agents, and provides slash commands (`/k6s-start`, `/k6s-status`, `/k6s-audit`, `/k6s-stop`). Inside a Claude Code session, run:
+A native Claude Code plugin is pending review in the marketplace. Once approved, it will automate hook and MCP server registration, add a governance skill for agents, and provide slash commands (`/k6s-start`, `/k6s-status`, `/k6s-audit`, `/k6s-stop`) — reducing setup to two commands inside a Claude Code session.
 
-```text
-/plugin marketplace add sibyllai/khoregos
-/plugin install khoregos@sibyllai
-```
+**Benefits of the plugin over manual registration:**
 
-Without the plugin, `k6s team start` falls back to direct registration in `.claude/settings.json`. Governance works either way — the plugin just removes the manual wiring.
+- **Zero-touch setup.** No need for `k6s team start` to write to `.claude/settings.json` — the plugin handles hook and MCP server wiring automatically.
+- **Governance skill.** Agents receive a structured skill prompt that teaches them how to use Khoregos MCP tools (boundaries, locks, context) without relying solely on `CLAUDE.md` injection.
+- **Slash commands.** Operators can start, stop, and inspect governance sessions directly from the Claude Code interface without switching to a separate terminal.
+- **Cleaner uninstall.** Plugin removal cleanly deregisters all hooks and MCP entries, whereas manual registration leaves artifacts in settings files.
+
+Until the plugin is approved, `k6s team start` handles all registration automatically via direct filesystem writes to `.claude/settings.json`. Governance works fully without the plugin.
 
 ## 2. Initialize governance in your project
 
@@ -63,7 +65,7 @@ This creates:
 | `k6s.yaml` | Governance configuration. Boundaries, gates, observability settings. |
 | `.khoregos/` | Runtime directory. Contains `k6s.db` (SQLite database) and `signing.key` (HMAC key). |
 
-If the Claude Code plugin is detected, `k6s init` confirms it and skips registration prompts. If the plugin is not detected, `k6s init` prints the commands to install it.
+When the Claude Code plugin becomes available, `k6s init` will detect it and skip registration prompts. Until then, registration is handled automatically by `k6s team start`.
 
 The default configuration (no preset) includes:
 
@@ -86,7 +88,7 @@ This:
 1. Creates a **session record** in the SQLite database with your operator identity, hostname, git branch, and commit SHA.
 2. Generates an **HMAC signing key** (if not already present) for audit trail integrity.
 3. Injects **session-specific governance context** into `.claude/CLAUDE.md` (objective, boundaries, trace ID, resume context).
-4. If the Claude Code plugin is **not** installed, registers hooks and MCP server in `.claude/settings.json`. If the plugin **is** installed, skips this step (the plugin handles it).
+4. Registers hooks and MCP server in `.claude/settings.json` (this step will be handled automatically once the Claude Code plugin is available).
 5. Logs a `session_start` audit event.
 
 Now run Claude Code as you normally would:
@@ -222,5 +224,3 @@ k6s session context <session-id>
 - **Review token usage and costs** with `k6s cost show`. See [CLI reference](CLI-reference.md).
 - **Enable conversation transcript storage** with the `transcript` config section. See [Configuration](Configuration.md).
 - **Use the real-time dashboard** for visual session monitoring. See [Dashboard](Dashboard.md).
-- **Set up observability** with Prometheus, OpenTelemetry, or Langfuse. See [Observability](Observability.md).
-- **Understand the architecture**. See [Architecture](Architecture.md).
