@@ -281,7 +281,7 @@ This creates `session.json`, `audit-trail.json`, `agents.json`, `violations.json
 ### `.governance/` vs `.khoregos/`
 
 - `.governance/` is the exported record. Commit it to the repository.
-- `.khoregos/` is the live runtime state (SQLite database, signing key, daemon state). Keep it in `.gitignore`. The signing key should never be committed — it is a secret.
+- `.khoregos/` is the live runtime state (SQLite database, signing key, daemon state). Commit it to the repository. It has its own internal .gitignore that ensures the signing key is never be committed, as it never should — it is a secret.
 
 ### Verifying from exported data
 
